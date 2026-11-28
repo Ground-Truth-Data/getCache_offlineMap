@@ -35,10 +35,10 @@ describe("MapPopoverShell", () => {
 		const card = container.querySelector<HTMLDivElement>(".rt-fmp")!;
 		expect(card.querySelector(".body")!.textContent).toBe("Block 7");
 		const g = placePopover({ bbox, containerWidth: W, containerHeight: H, isPoint: true, wide: false, topReserve: 150, topWall: 72, bottomReserve: 8, crow: null });
-		expect(card.style.left).toBe(`${g.left}px`);
-		if (g.side === "below") expect(card.style.top).toBe(`${g.edge}px`);
-		else expect(card.style.bottom).toBe(`${H - g.edge}px`);
-		expect(card.style.width).toBe(`${g.width}px`);
+		const lane = card.parentElement!;
+		expect([lane.style.left, lane.style.top, lane.style.width]).toEqual([`${g.left}px`, `${g.laneTop}px`, `${g.width}px`]);
+		const held = g.side === "below" ? g.edge - g.laneTop : g.laneBottom - g.edge;
+		expect(lane.querySelector<HTMLElement>(".rt-fmp-gap")!.style.flex, "a pin's card is held off its pin").toBe(`0 0 ${held}px`);
 		const svg = container.querySelector("svg.rt-fmp-leader")!;
 		expect(svg.getAttribute("viewBox")).toBe(`0 0 ${W} ${H}`);
 		expect(svg.querySelector("line")).not.toBeNull();
@@ -54,6 +54,7 @@ describe("MapPopoverShell", () => {
 	it("a shape gets no leader, and a locked card says so", () => {
 		const { container } = render(MapPopoverShell, { bbox, containerWidth: W, containerHeight: H, wide: true, scrollLocked: true, children });
 		expect(container.querySelector("svg.rt-fmp-leader")).toBeNull();
+		expect(container.querySelector<HTMLElement>(".rt-fmp-gap")!.style.flexShrink, "a shape's card may slide over its shape to show whole").toBe("1");
 		expect(container.querySelector(".rt-fmp")!.classList.contains("rt-fmp--locked")).toBe(true);
 	});
 

@@ -26,6 +26,9 @@ export type Placement = {
 	edge: number;
 	maxH: number;
 	side: "above" | "below";
+	/** The whole height a card may use, header to floor. A shape's card slides off its anchor into it when its content is taller than maxH. */
+	laneTop: number;
+	laneBottom: number;
 };
 
 const OFFSET = 15;
@@ -57,7 +60,7 @@ export function placePopover(input: PlaceInput): Placement {
 	let edge: number;
 	let maxH: number;
 	let side: Placement["side"];
-	// It never covers its own pin: with no side tall enough, the bigger one caps its height and it scrolls.
+	// A pin's card never covers it: with no side tall enough, the bigger one caps its height and it scrolls.
 	if (roomBelow >= MIN_OPEN || roomBelow >= above - ceiling) {
 		side = "below";
 		edge = below;
@@ -91,7 +94,7 @@ export function placePopover(input: PlaceInput): Placement {
 		}
 	}
 
-	return { left, width, edge, maxH, side };
+	return { left, width, edge, maxH, side, laneTop: topWall, laneBottom: usableBottom };
 }
 
 export type Leader = { x0: number; y0: number; x1: number; y1: number };

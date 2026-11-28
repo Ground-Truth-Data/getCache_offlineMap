@@ -61,9 +61,14 @@ const geom = $derived(
 		crow: crowExclusion(),
 	}),
 );
-const style = $derived(
-	`left:${geom.left}px;${geom.side === "below" ? `top:${geom.edge}` : `bottom:${containerHeight - geom.edge}`}px;width:${geom.width}px;max-height:${geom.maxH}px;--fmp-max:${geom.maxH}px`,
+// The card sits in a lane from the header to the floor, held at its anchor by a gap. A shape's gap gives way, so a card
+// taller than its side slides over the shape and shows whole; a pin's never does, so it never covers the pin.
+const gap = $derived(geom.side === "below" ? geom.edge - geom.laneTop : geom.laneBottom - geom.edge);
+const cardMax = $derived(geom.laneBottom - geom.laneTop - (isPoint ? gap : 0));
+const laneStyle = $derived(
+	`left:${geom.left}px;top:${geom.laneTop}px;height:${geom.laneBottom - geom.laneTop}px;width:${geom.width}px;--fmp-max:${cardMax}px`,
 );
+const gapStyle = $derived(`flex:0 ${isPoint ? 0 : 1} ${gap}px`);
 
 const leader = $derived(isPoint ? leaderLine(bbox, geom) : null);
 
@@ -115,8 +120,11 @@ $effect(() => {
 		<line x1={leader.x0} y1={leader.y0} x2={leader.x1} y2={leader.y1} />
 	</svg>
 {/if}
-<div class="rt-fmp rt-popover-surface" class:rt-fmp--locked={scrollLocked} {style} bind:this={el} role="dialog">
-	{@render children()}
+<div class="rt-fmp-lane" class:rt-fmp-lane--above={geom.side === "above"} style={laneStyle}>
+	<div class="rt-fmp-gap" style={gapStyle}></div>
+	<div class="rt-fmp rt-popover-surface" class:rt-fmp--locked={scrollLocked} bind:this={el} role="dialog">
+		{@render children()}
+	</div>
 </div>
 
 <style>
@@ -141,11 +149,22 @@ $effect(() => {
 		opacity: 0.85;
 	}
 
-	.rt-fmp {
+	.rt-fmp-lane {
 		position: absolute;
 		/* BELOW the mob drawer (z 22). */
 		z-index: 18;
-		max-width: calc(100% - 16px);
+		display: flex;
+		flex-direction: column;
+		pointer-events: none;
+	}
+	.rt-fmp-lane--above {
+		flex-direction: column-reverse;
+	}
+	.rt-fmp {
+		position: relative;
+		flex: none;
+		max-height: var(--fmp-max);
+		pointer-events: auto;
 		padding: 8px 5px;
 		animation: rt-fmp-in 0.15s ease-out;
 		overflow-y: auto;
