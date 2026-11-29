@@ -29,6 +29,8 @@ export type Placement = {
 	/** The whole height a card may use, header to floor. A shape's card slides off its anchor into it when its content is taller than maxH. */
 	laneTop: number;
 	laneBottom: number;
+	/** The card's own max height. A pin's card stops short of its pin. */
+	cardMax: number;
 };
 
 const OFFSET = 15;
@@ -39,6 +41,8 @@ const CROW_CLEARANCE = 10;
 /** Tall enough for a cache's header, ledger and three rows of pins: a side with this much room is taken as it is. */
 export const MIN_OPEN = 360;
 const MIN_WIDTH = 160;
+/** Of the room between header and floor: a taller card scrolls, so the map stays in view (Chris, 28 Nov). */
+const CARD_SHARE = 0.6;
 
 export function placePopover(input: PlaceInput): Placement {
 	const { bbox, containerWidth, containerHeight, isPoint, wide, topReserve, topWall, bottomReserve, crow } = input;
@@ -94,7 +98,10 @@ export function placePopover(input: PlaceInput): Placement {
 		}
 	}
 
-	return { left, width, edge, maxH, side, laneTop: topWall, laneBottom: usableBottom };
+	const lane = usableBottom - topWall;
+	const gapToAnchor = side === "below" ? edge - topWall : usableBottom - edge;
+	const cardMax = Math.min(Math.floor(lane * CARD_SHARE), lane - (isPoint ? gapToAnchor : 0));
+	return { left, width, edge, maxH, side, laneTop: topWall, laneBottom: usableBottom, cardMax };
 }
 
 export type Leader = { x0: number; y0: number; x1: number; y1: number };
