@@ -8,7 +8,6 @@ import { onDestroy, onMount } from "svelte";
 import { fade } from "svelte/transition";
 import MapPopoverShell from "../panels/MapPopoverShell.svelte";
 import { ago } from "$gc/ago";
-import { leaveConfirm } from "$gc/leaveConfirm";
 import PeopleGrid from "$gc/PeopleGrid.svelte";
 import NestGroup from "$gc/NestGroup.svelte";
 import NestPill from "$gc/NestPill.svelte";
@@ -259,7 +258,7 @@ async function deleteHere() {
 					{/snippet}
 				</ports.ui.SharePicker>
 				{#if plotKey}<ports.ui.InboxTruck featureKey={mapFeatureKey} link={`plot:${plotKey}`} />{/if}
-				<button class="rt-icon-btn rt-icon-btn--share" use:leaveConfirm={{ place: m.ui_tab_quality(), icon: iconPath("quality") }} aria-label={m.ofmap_ui_plot_edit_aria()} title={m.ofmap_ui_plot_edit_aria()} onclick={() => onOpenInForm(plotNo)}>
+				<button class="rt-icon-btn rt-icon-btn--share" aria-label={m.ofmap_ui_plot_edit_aria()} title={m.ofmap_ui_plot_edit_aria()} onclick={() => onOpenInForm(plotNo)}>
 					<img class="pp-btn-art" src={iconPath("quality")} alt="" />
 				</button>
 				{#if plotKey}
