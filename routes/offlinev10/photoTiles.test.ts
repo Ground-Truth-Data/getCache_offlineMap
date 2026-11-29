@@ -115,7 +115,7 @@ describe("what an area's tiles cost on the wire", () => {
 		await putRegion(C);
 		let n = 0;
 		fetchMock.mockImplementation(async () => ({ ok: true, status: 200, headers: new Headers({ "X-Cache": n++ % 3 ? "HIT" : "MISS" }), arrayBuffer: async () => new ArrayBuffer(7) }));
-		const wire = { disk: 0, hit: 0, miss: 0, kept: true };
+		const wire = { disk: 0, hit: 0, miss: 0, tiles: 0, bytes: 0, kept: true };
 		await photoTiles(keysOf(C), C.id, "maptiler", wire);
 		const fetched = fetchMock.mock.calls.length;
 		expect(wire.disk).toBe(keysOf(C).length - fetched);
