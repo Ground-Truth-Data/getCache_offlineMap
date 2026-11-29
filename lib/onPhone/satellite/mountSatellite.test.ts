@@ -83,9 +83,9 @@ describe("createSatelliteMount", () => {
 		const { d, mount } = rig();
 		await mount.reconcile(CAMERA, [NEAR, FAR]);
 		expect(mount.attributions()).toEqual([SATELLITE_SOURCES.maptiler.attribution]);
-		d.map.zoom = SAT_FAR_Z - 0.5;
+		d.raw.zoom = SAT_FAR_Z - 0.5;
 		expect(mount.attributions(), "below SAT_FAR_Z only the base map draws").toEqual([]);
-		d.map.zoom = 15;
+		d.raw.zoom = 15;
 		d.map.setLayoutProperty("v4-sat-maptiler-l", "visibility", "none");
 		expect(mount.attributions(), "the photo row is switched off").toEqual([]);
 		const beside = rig([-119.9, 49.4, -119.7, 49.6]);

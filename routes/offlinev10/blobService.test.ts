@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { HostPorts } from "../../lib/shared/hostPorts";
+import type { HostPlace, HostPorts } from "../../lib/shared/hostPorts";
+import type { DownloadOpts } from "./download";
 import type { Region } from "./store";
 import { regionRange } from "./tiles";
 
@@ -36,7 +37,7 @@ vi.mock("./download", () => ({
 		lng: number,
 		lat: number,
 		_p: unknown,
-		opts: { id: string; photoKey?: string; photoRings?: [number, number][][]; pin?: boolean },
+		opts: DownloadOpts,
 	) => {
 		downloads.push([lng, lat]);
 		if (failNext) {
@@ -113,14 +114,14 @@ beforeEach(async () => {
 describe("blob service", () => {
 	it("every pin earns a blob, however old, and a new one queues behind it", async () => {
 		const list = [
-			{ anchors: [PENTICTON], lastTouchedAt: ago() },
+			{ kind: "pin", anchors: [PENTICTON], lastTouchedAt: ago() },
 		];
 		const { ports, changed, listening } = fakePorts(() => list);
 		const stop = startBlobService(ports);
 		expect(keepAsked).toBe(0);
 		await tick();
 		expect(downloads).toEqual([PENTICTON]);
-		list.push({ anchors: [SPOKANE], lastTouchedAt: soon() });
+		list.push({ kind: "pin", anchors: [SPOKANE], lastTouchedAt: soon() });
 		changed();
 		release?.();
 		await tick();
@@ -136,7 +137,7 @@ describe("blob service", () => {
 	it("every pin of an imported map earns its blob, not only the one opened first", async () => {
 		const pins: [number, number][] = [[-76.2, 45.05], [-76.17, 45.03], [-76.14, 45.01], [-76.11, 44.99], [-76.08, 44.97]];
 		const set = { key: "m1", name: "Five pins" };
-		const { ports } = fakePorts(() => pins.map((at) => ({ anchors: [at], set })));
+		const { ports } = fakePorts(() => pins.map((at) => ({ kind: "pin", anchors: [at], set })));
 		const stop = startBlobService(ports);
 		for (let i = 0; i < pins.length; i++) {
 			await tick();
@@ -151,6 +152,7 @@ describe("blob service", () => {
 	it("a shape bakes every anchor, roads only — no photo", async () => {
 		const list = [
 			{
+				kind: "line",
 				anchors: [PENTICTON, SPOKANE],
 				lastTouchedAt: soon(),
 
@@ -172,7 +174,7 @@ describe("blob service", () => {
 	});
 
 	it("a shape drawn before the page opened still bakes, roads only", async () => {
-		const list = [{ anchors: [PENTICTON], lastTouchedAt: ago() }];
+		const list = [{ kind: "pin", anchors: [PENTICTON], lastTouchedAt: ago() }];
 		const { ports, listening } = fakePorts(() => list);
 		const stop = startBlobService(ports);
 		expect(listening()).toBe(true);
@@ -186,7 +188,7 @@ describe("blob service", () => {
 	});
 
 	it("a piece takes a PHOTO keyed by its ring, where a pin of the same age does not", async () => {
-		const list = [{ anchors: [PENTICTON], rings: [[RING]], lastTouchedAt: ago() }];
+		const list = [{ kind: "pin", anchors: [PENTICTON], rings: [[RING]], lastTouchedAt: ago() }];
 		const { ports, listening } = fakePorts(() => list);
 		const stop = startBlobService(ports);
 		expect(listening()).toBe(true);
@@ -224,9 +226,9 @@ describe("blob service", () => {
 	it("a deleted piece takes its blob and its photo; a place with no blob takes nothing", async () => {
 		const events: string[] = [];
 		const off = onBlob((e) => events.push(e.kind));
-		const list: { anchors: [number, number][]; rings?: [number, number][][][]; lastTouchedAt: string }[] = [
-			{ anchors: [PENTICTON], rings: [[RING]], lastTouchedAt: ago() },
-			{ anchors: [SPOKANE], lastTouchedAt: soon() },
+		const list: HostPlace[] = [
+			{ kind: "pin", anchors: [PENTICTON], rings: [[RING]] },
+			{ kind: "pin", anchors: [SPOKANE] },
 		];
 		const { ports, changed } = fakePorts(() => list);
 		const stop = startBlobService(ports);
@@ -271,7 +273,7 @@ describe("blob service", () => {
 		failNext = true;
 		const events: string[] = [];
 		const off = onBlob((e) => events.push(e.kind));
-		const list = [{ anchors: [PENTICTON], lastTouchedAt: soon() }];
+		const list = [{ kind: "pin", anchors: [PENTICTON], lastTouchedAt: soon() }];
 		const { ports } = fakePorts(() => list);
 		const stop = startBlobService(ports);
 		await tick();
@@ -301,7 +303,7 @@ describe("blob service", () => {
 	it("with no signal, a minute of place changes asks once; signal back or a long wait asks again", async () => {
 		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
 		const step = () => vi.advanceTimersByTimeAsync(0);
-		const list = [{ anchors: [PENTICTON], lastTouchedAt: soon() }];
+		const list = [{ kind: "pin", anchors: [PENTICTON], lastTouchedAt: soon() }];
 		const { ports, changed } = fakePorts(() => list);
 		failNext = true;
 		const stop = startBlobService(ports);
@@ -331,7 +333,7 @@ describe("blob service", () => {
 			net.onLine = false;
 			return new TypeError("Failed to fetch");
 		};
-		const list = [{ anchors: [PENTICTON], lastTouchedAt: soon() }];
+		const list = [{ kind: "pin", anchors: [PENTICTON], lastTouchedAt: soon() }];
 		const { ports } = fakePorts(() => list);
 		const stop = startBlobService(ports);
 		try {

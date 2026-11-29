@@ -219,7 +219,7 @@ describe("buildHotspotCard — labelled rows, not sentences", () => {
 
 	it("leads with Intensity as 'N of 5' and exposes the level for a meter", () => {
 		expect(card.rows[0].label).toBe(ROW.intensity);
-		expect(card.rows[0].value).toBe(m.ofmap_shared_fire_intensity_value({ level: card.rows[0].level }));
+		expect(card.rows[0].value).toBe(m.ofmap_shared_fire_intensity_value({ level: String(card.rows[0].level) }));
 		expect(card.rows[0].level).toBeGreaterThanOrEqual(1);
 		expect(card.rows[0].level).toBeLessThanOrEqual(5);
 	});

@@ -179,7 +179,7 @@ describe("a removed area's row leaves with its pin", () => {
 		await putRegion(r);
 		await putTiles([[ownTile(r), new ArrayBuffer(1024)]], r.id);
 		await removeArea(r);
-		const pins = [{ anchors: [at], rings: [[ringAt(at)]], lastTouchedAt: new Date().toISOString() }];
+		const pins = [{ kind: "piece", anchors: [at], rings: [[ringAt(at)]], lastTouchedAt: new Date().toISOString() }];
 		let changed = (): void => undefined;
 		const ports = {
 			places: () => pins,
@@ -300,7 +300,7 @@ describe("offline areas are an LRU cache of the 16 MB test budget", { timeout: 3
 	function host(extra: [number, number][] = []): HostPorts {
 		const pins = [0, 1, 2, 3].map(far).concat(extra);
 		return {
-			places: () => pins.map((a) => ({ anchors: [a], rings: [[ringAt(a)]] })),
+			places: () => pins.map((a) => ({ kind: "piece", anchors: [a], rings: [[ringAt(a)]] })),
 			ready: () => true,
 			onPlacesChanged: (fn: () => void) => (fn(), () => undefined),
 		};
@@ -325,7 +325,7 @@ describe("offline areas are an LRU cache of the 16 MB test budget", { timeout: 3
 	it("A: a drawn piece stores its blob, its satellite photo asked for as its tiles start", async () => {
 		const at = far(5);
 		const stopPhotos = startPhotoService();
-		stop = startBlobService({ ...host(), places: () => [{ anchors: [at], rings: [[ringAt(at)]] }] });
+		stop = startBlobService({ ...host(), places: () => [{ kind: "piece", anchors: [at], rings: [[ringAt(at)]] }] });
 		await vi.waitFor(async () => expect(await regionKnown(regionId(...at))).toBe(true), SWEEP);
 		expect((await checkRegions())[regionId(...at)]).toBe(0);
 		expect(await orphanTiles()).toEqual([]);

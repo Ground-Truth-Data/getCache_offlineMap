@@ -152,6 +152,6 @@ describe("leaderLine — the dotted trail follows the card", () => {
 
 	it("returns null when the card is too close to draw a trail", () => {
 		const bbox = { minX: 180, maxX: 210, minY: 260, maxY: 300 };
-		expect(leaderLine(bbox, { left: 100, edge: 303, width: 260, maxH: 300, side: "below" })).toBeNull();
+		expect(leaderLine(bbox, { left: 100, edge: 303, width: 260, maxH: 300, side: "below", laneTop: 0, laneBottom: 844, cardMax: 300 })).toBeNull();
 	});
 });
