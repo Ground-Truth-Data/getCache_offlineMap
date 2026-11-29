@@ -66,8 +66,6 @@ const pinPlotNo = $derived.by(() => {
 });
 // Stored survey-local number: the stable key, NOT shown to the user.
 const plotNo = $derived(plot?.plotNo || pinPlotNo);
-// The per-map number the user sees; re-flows as surveys merge.
-const displayNo = $derived(plot?.displayNo || plot?.plotNo || pinPlotNo);
 // Needs a plot that EXISTS and a number, never a count. There is no plot zero.
 const canOpenInForm = $derived(
 	!isCreate && Number.isInteger(plotNo) && plotNo > 0,
@@ -248,9 +246,8 @@ async function deleteHere() {
 <MapPopoverShell {bbox} {containerWidth} {containerHeight} isPoint={true} wide={true} scrollLocked={focusing}>
 	<div class="plot-pop">
 		<div class="rt-pop-hdr">
-			<!-- The glyph alone names it: four squares and a label don't fit a 390 px card. -->
-			<img class="pp-glyph" src={iconPath("quality")} alt={m.ofmap_ui_quality_plot()} />
-			<span class="pp-spacer"></span>
+			<img class="pp-glyph" src={iconPath("quality")} alt="" />
+			<h2 class="pp-title">{m.ofmap_ui_quality_plot()}</h2>
 			<!-- Any EXISTING plot, not only a counted one: the plot whose count did not land is the one you most need to open. No close: a tap off the card closes it. -->
 			{#if canOpenInForm}
 				<ports.ui.SharePicker formats={shareFormats} side="below">
@@ -273,26 +270,23 @@ async function deleteHere() {
 		</div>
 
 		<NestGroup>
-			<NestPill stack="middle">
+			<!-- Only a surveyed plot has a pill here: its number alone did nothing (Chris, 28 Nov). -->
+			{#if people}
+				{@const d = new Date(people.at)}
+				<NestPill stack="middle">
 				<span class="pp-r1">
-					<!-- 0 = unnumbered: a dash says "no number yet" instead of claiming plot zero. -->
-					<span class="pp-name" data-plot-name>{displayNo ? m.ofmap_ui_plot_name({ no: displayNo }) : "—"}</span>
-					{#if people}
-						{@const d = new Date(people.at)}
-						<span class="nest-time pp-when">{d.getDate()} {d.toLocaleDateString(getLocale(), { month: "short" })} {d.getFullYear()}<br />{d.toLocaleTimeString(getLocale(), { hour: "numeric", minute: "2-digit", hour12: true }).replace(/\s*([ap])\.?\s*m\.?$/i, (_, x: string) => x.toLowerCase())}</span>
-					{/if}
+					<span class="nest-time pp-when">{d.getDate()} {d.toLocaleDateString(getLocale(), { month: "short" })} {d.getFullYear()}<br />{d.toLocaleTimeString(getLocale(), { hour: "numeric", minute: "2-digit", hour12: true }).replace(/\s*([ap])\.?\s*m\.?$/i, (_, x: string) => x.toLowerCase())}</span>
 				</span>
-				{#if people}
-					<span class="pp-r2">
-						<PeopleGrid surveyors={[people.surveyor]} planters={people.planters} words={{ surveyor: m.ofmap_ui_surveyor(), planter: m.ofmap_ui_planter() }} />
-						<!-- Its survey's two percents, as the survey's own pill wears them. -->
-						<span class="pp-pcts">
-							{#if people.density != null}{@render pct("density", percent(people.density), m.ofmap_ui_density())}{/if}
-							{#if people.quality != null}{@render pct("quality", percent(people.quality), m.ofmap_ui_quality())}{/if}
-						</span>
+				<span class="pp-r2">
+					<PeopleGrid surveyors={[people.surveyor]} planters={people.planters} words={{ surveyor: m.ofmap_ui_surveyor(), planter: m.ofmap_ui_planter() }} />
+					<!-- Its survey's two percents, as the survey's own pill wears them. -->
+					<span class="pp-pcts">
+						{#if people.density != null}{@render pct("density", percent(people.density), m.ofmap_ui_density())}{/if}
+						{#if people.quality != null}{@render pct("quality", percent(people.quality), m.ofmap_ui_quality())}{/if}
 					</span>
-				{/if}
+				</span>
 			</NestPill>
+			{/if}
 			{#if !deckUp}
 				<NestGroup>
 					<NestPill
@@ -368,8 +362,17 @@ async function deleteHere() {
 		object-fit: contain;
 		flex: 0 0 auto;
 	}
-	.pp-spacer {
+	/* Beside four buttons at 390 it wraps between its words, never inside one. */
+	.pp-title {
 		flex: 1 1 auto;
+		min-width: min-content;
+		margin: 0;
+		font-family: var(--rt-font-display);
+		font-size: 15px;
+		font-weight: normal;
+		line-height: 1;
+		letter-spacing: var(--rt-ls-display);
+		color: var(--rt-yellow);
 	}
 	.pp-btn-art {
 		width: 20px;
@@ -393,12 +396,8 @@ async function deleteHere() {
 	.pp-r1 {
 		display: flex;
 		align-items: flex-start;
-		justify-content: space-between;
+		justify-content: flex-end;
 		gap: 10px;
-	}
-	.pp-name {
-		font-size: 28px;
-		line-height: 1.1;
 	}
 	.pp-when {
 		flex: none;
