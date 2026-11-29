@@ -61,12 +61,11 @@ const geom = $derived(
 		crow: crowExclusion(),
 	}),
 );
-// The card sits in a lane from the header to the floor, held at its anchor by a gap. A shape's gap gives way, so a card
-// taller than its side slides over the shape and shows whole; a pin's never does, so it never covers the pin.
+// The card sits in a lane from the header to the floor, held at its anchor by a gap, and scrolls past geom.cardMax. A
+// shape's gap gives way, so a card taller than its side slides over the shape; a pin's never does, so it never covers the pin.
 const gap = $derived(geom.side === "below" ? geom.edge - geom.laneTop : geom.laneBottom - geom.edge);
-const cardMax = $derived(geom.laneBottom - geom.laneTop - (isPoint ? gap : 0));
 const laneStyle = $derived(
-	`left:${geom.left}px;top:${geom.laneTop}px;height:${geom.laneBottom - geom.laneTop}px;width:${geom.width}px;--fmp-max:${cardMax}px`,
+	`left:${geom.left}px;top:${geom.laneTop}px;height:${geom.laneBottom - geom.laneTop}px;width:${geom.width}px;--fmp-max:${geom.cardMax}px`,
 );
 const gapStyle = $derived(`flex:0 ${isPoint ? 0 : 1} ${gap}px`);
 

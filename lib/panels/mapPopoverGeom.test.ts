@@ -87,6 +87,29 @@ describe("placePopover — open where there is room, never squeezed", () => {
 	});
 });
 
+describe("placePopover — the card's height", () => {
+	// Chris, 28 Nov: a card from the header to the shovel is "way too long"; it is shorter and scrolls.
+	for (const [w, h] of [
+		[390, 844],
+		[375, 667],
+	])
+		for (const isPoint of [true, false])
+			it(`stays within 60% of the room between header and floor at ${w}×${h}, ${isPoint ? "a pin" : "a shape"}`, () => {
+				for (const y of [WALL + 20, h / 2, h - BOTTOM - 20]) {
+					const p = place({ containerWidth: w, containerHeight: h, isPoint, bbox: pinAt(y) });
+					expect(p.cardMax).toBeLessThanOrEqual(0.6 * (p.laneBottom - p.laneTop));
+				}
+			});
+
+	it("a pin's card still stops short of its pin", () => {
+		for (const y of [WALL + 60, H / 2, H - BOTTOM - 10]) {
+			const p = place({ bbox: pinAt(y) });
+			const [top, bottom] = p.side === "below" ? [p.edge, p.edge + p.cardMax] : [p.edge - p.cardMax, p.edge];
+			expect(bottom <= y - 40 || top >= y).toBe(true);
+		}
+	});
+});
+
 describe("placePopover — horizontal placement", () => {
 	it("centres on the anchor and clamps to the container edges", () => {
 		const left = place({ bbox: { minX: 0, maxX: 10, minY: 300, maxY: 340 } });
