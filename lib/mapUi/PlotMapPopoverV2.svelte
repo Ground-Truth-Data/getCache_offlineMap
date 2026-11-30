@@ -375,7 +375,7 @@ async function deleteHere() {
 		color: var(--rt-yellow);
 	}
 	.pp-btn-art {
-		width: 20px;
+		width: auto;
 		height: 20px;
 	}
 	.pp-r2 {

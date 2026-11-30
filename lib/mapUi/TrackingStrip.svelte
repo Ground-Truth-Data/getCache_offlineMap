@@ -50,7 +50,7 @@ let {
     }
     .tracking-strip__x {
         display: block;
-        width: 22px;
+        width: auto;
         height: 22px;
         margin-left: 8px;
     }

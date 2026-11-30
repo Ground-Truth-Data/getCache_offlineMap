@@ -54,7 +54,7 @@ let {
 		-webkit-tap-highlight-color: transparent;
 	}
 	.rt-go img {
-		width: 26px;
+		width: auto;
 		height: 26px;
 	}
 	/* The `you` chip's box and type (IdentityPill), so the two sit level. */
@@ -80,7 +80,7 @@ let {
 		inset: -12px -4px;
 	}
 	.rt-go--pill img {
-		width: 0.85rem;
+		width: auto;
 		height: 0.85rem;
 	}
 	.rt-go--pill b {
