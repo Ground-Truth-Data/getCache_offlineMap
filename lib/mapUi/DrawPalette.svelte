@@ -124,7 +124,7 @@ let {
 
     .strip-x {
         display: block;
-        width: 16px;
+        width: auto;
         height: 16px;
     }
 
