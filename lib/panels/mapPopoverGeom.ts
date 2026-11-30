@@ -48,7 +48,7 @@ const CARD_SHARE = 0.6;
 export function placePopover(input: PlaceInput): Placement {
 	const { bbox, containerWidth, containerHeight, isPoint, wide, topReserve, topWall, bottomReserve, crow } = input;
 
-	const cap = wide ? containerWidth - 46 : 260;
+	const cap = wide ? containerWidth - 46 : 300;
 	let width = Math.max(MIN_WIDTH, Math.min(cap, containerWidth - PAD * 2));
 
 	const usableBottom = containerHeight - bottomReserve;
