@@ -40,7 +40,8 @@ const PAD = 8;
 const CROW_CLEARANCE = 10;
 /** Tall enough for a cache's header, ledger and three rows of pins: a side with this much room is taken as it is. */
 export const MIN_OPEN = 360;
-const MIN_WIDTH = 160;
+// The pin palette's five 52px pins need 210px; narrower, they draw over each other.
+export const MIN_WIDTH = 220;
 /** Of the room between header and floor: a taller card scrolls, so the map stays in view (Chris, 28 Nov). */
 const CARD_SHARE = 0.6;
 

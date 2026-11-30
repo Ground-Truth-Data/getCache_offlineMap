@@ -37,7 +37,8 @@ function floorReserve(): number {
 function crowExclusion(): { left: number; top: number; bottom: number } | null {
 	if (typeof document === "undefined") return null;
 	const crow = document.querySelector(".crow-slot") as HTMLElement | null;
-	const host = el?.offsetParent as HTMLElement | null;
+	// The map's box, not the card's: el sits in the positioned lane, whose own left would move the crow with the card.
+	const host = el?.parentElement?.offsetParent as HTMLElement | null;
 	if (!crow || !host) return null;
 	const cr = crow.getBoundingClientRect();
 	const hr = host.getBoundingClientRect();
