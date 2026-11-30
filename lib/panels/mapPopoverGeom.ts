@@ -40,15 +40,16 @@ const PAD = 8;
 const CROW_CLEARANCE = 10;
 /** Tall enough for a cache's header, ledger and three rows of pins: a side with this much room is taken as it is. */
 export const MIN_OPEN = 360;
-// The pin palette's five 52px pins need 210px; narrower, they draw over each other.
-export const MIN_WIDTH = 220;
+// The pin palette's five 52px pins, inside the pin card's side padding, need 240px; narrower, they draw over each other.
+export const MIN_WIDTH = 250;
+export const CARD_WIDTH = 260;
 /** Of the room between header and floor: a taller card scrolls, so the map stays in view (Chris, 28 Nov). */
 const CARD_SHARE = 0.6;
 
 export function placePopover(input: PlaceInput): Placement {
 	const { bbox, containerWidth, containerHeight, isPoint, wide, topReserve, topWall, bottomReserve, crow } = input;
 
-	const cap = wide ? containerWidth - 46 : 260;
+	const cap = wide ? containerWidth - 46 : CARD_WIDTH;
 	let width = Math.max(MIN_WIDTH, Math.min(cap, containerWidth - PAD * 2));
 
 	const usableBottom = containerHeight - bottomReserve;
