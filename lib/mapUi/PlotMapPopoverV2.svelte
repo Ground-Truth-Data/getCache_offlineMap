@@ -252,7 +252,7 @@ async function deleteHere() {
 </script>
 
 {#if q704}
-<MapPopoverShell {bbox} {containerWidth} {containerHeight} isPoint={true} cardWidth={366} fitContent={!deckUp} padding={18} scrollLocked={focusing}>
+<MapPopoverShell {bbox} {containerWidth} {containerHeight} isPoint={true} cardWidth={366} fitContent={!deckUp} padding={16} scrollLocked={focusing}>
 	<div class="plot-pop">
 		<div class="rt-pop-hdr">
 			{#if mapNo}
@@ -377,8 +377,8 @@ async function deleteHere() {
 		position: relative;
 		display: flex;
 		flex-direction: column;
-		gap: 16px;
-		--nest-gap: 16px;
+		gap: 12px;
+		--nest-gap: 8px;
 		color: var(--rt-fg, #f3ead2);
 	}
 	/* Board B's sizes, kept to this card so the shared pills elsewhere stay as they are. */
@@ -397,6 +397,16 @@ async function deleteHere() {
 	}
 	.plot-pop :global(.np) {
 		min-height: 47px;
+	}
+	.plot-pop :global(.ng--top > .np + .ng) {
+		--ng-m: 14px;
+		--ng-p: 4.5px;
+	}
+	.plot-pop :global(.ng--top > .np + .ng::before) {
+		inset-block-start: calc(-1 * var(--nest-gap) - 3px);
+	}
+	.plot-pop :global(.np:has(.pp-pcts) .np-content) {
+		padding-block: 5px;
 	}
 	.plot-pop :global(.id-pill) {
 		height: 24px;
