@@ -320,7 +320,7 @@ async function deleteHere() {
 							{#snippet glyph()}<span class="pp-art"><img class="pp-role-art" src={shovelGold} alt="" />{#if all.length > 1}<span class="pp-badge" data-count>{all.length}</span>{/if}</span>{/snippet}
 							<span class="pp-who" data-role="planter">
 								<span class="pp-role">{all.length > 1 ? m.ofmap_ui_planters() : m.ofmap_ui_planter()}</span>
-								<span class="pp-names">
+								<span class="pp-names" class:pp-names--folded={many && !plantersOpen}>
 									{#each many && !plantersOpen ? all.slice(0, SHOWN) : all as w (w.key ?? w.label)}<IdentityPill who={w} />{/each}
 									{#if many && !plantersOpen}<span class="pp-more" data-more>+{all.length - SHOWN}</span>{/if}
 								</span>
@@ -520,6 +520,14 @@ async function deleteHere() {
 		flex-wrap: wrap;
 		gap: 3px 5px;
 		min-width: 0;
+	}
+	.pp-names--folded {
+		display: grid;
+		grid-template-columns: auto auto;
+		justify-items: start;
+	}
+	.pp-names--folded > :first-child {
+		grid-column: 1 / -1;
 	}
 	.pp-more {
 		padding: 1px 8px;
