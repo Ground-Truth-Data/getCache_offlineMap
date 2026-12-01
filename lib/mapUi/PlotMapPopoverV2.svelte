@@ -273,7 +273,9 @@ async function deleteHere() {
 			<!-- Only a surveyed plot has a pill here: its number alone did nothing (Chris, 28 Nov). -->
 			{#if people}
 				{@const d = new Date(people.at)}
+				{@const mapNo = q704.activeMapNumbering().get(mapFeatureKey)}
 				<NestPill stack="middle">
+				{#snippet glyph()}{#if mapNo}<span class="map-pin-plot map-pin-plot--drawn" data-plot-no><span class="map-pin-plot__num">{mapNo}</span></span>{/if}{/snippet}
 				<span class="pp-r1">
 					<span class="nest-time pp-when">{d.getDate()} {d.toLocaleDateString(getLocale(), { month: "short" })} {d.getFullYear()}<br />{d.toLocaleTimeString(getLocale(), { hour: "numeric", minute: "2-digit", hour12: true }).replace(/\s*([ap])\.?\s*m\.?$/i, (_, x: string) => x.toLowerCase())}</span>
 				</span>
