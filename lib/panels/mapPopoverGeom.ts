@@ -42,7 +42,7 @@ const CROW_CLEARANCE = 10;
 export const MIN_OPEN = 360;
 // The pin palette's five 52px pins, inside the pin card's side padding, need 240px; narrower, they draw over each other.
 export const MIN_WIDTH = 250;
-export const CARD_WIDTH = 260;
+export const CARD_WIDTH = 340;
 /** Of the room between header and floor: a taller card scrolls, so the map stays in view (Chris, 28 Nov). */
 const CARD_SHARE = 0.6;
 
