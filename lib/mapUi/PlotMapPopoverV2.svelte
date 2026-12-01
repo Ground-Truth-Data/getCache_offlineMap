@@ -526,7 +526,7 @@ async function deleteHere() {
 		grid-template-columns: auto auto;
 		justify-items: start;
 	}
-	.pp-names--folded > :first-child {
+	.pp-names--folded > :global(:first-child) {
 		grid-column: 1 / -1;
 	}
 	.pp-more {
