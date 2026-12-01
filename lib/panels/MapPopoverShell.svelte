@@ -30,6 +30,7 @@ const TOP_RESERVE = 150;
 const FLOOR_GAP = 8;
 
 let contentWidth = $state(0);
+let scale = $state(1);
 let el = $state<HTMLDivElement | null>(null);
 
 // No map canvas (the v2preview page stages the shell alone) means no tab bar to clear.
@@ -64,9 +65,16 @@ const placement = $derived({
 	bottomReserve: floorReserve(),
 	crow: crowExclusion(),
 });
-// Cap the intrinsic width independently of the measured size so the card can grow again.
-const bounds = $derived(placePopover(placement));
-const geom = $derived(fitContent && contentWidth ? placePopover({ ...placement, contentWidth }) : bounds);
+const unscaledBounds = $derived(placePopover(placement));
+const bounds = $derived(scale === 1 ? unscaledBounds : placePopover({
+	...placement,
+	contentWidth: unscaledBounds.width * scale,
+}));
+// offsetWidth is measured inside the zoomed card; placement uses the map's units.
+const geom = $derived(fitContent && contentWidth ? placePopover({
+	...placement,
+	contentWidth: Math.min(contentWidth * scale, bounds.width),
+}) : bounds);
 // The card sits in a lane from the header to the floor, held at its anchor by a gap, and scrolls past geom.cardMax. A
 // shape's gap gives way, so a card taller than its side slides over the shape; a pin's never does, so it never covers the pin.
 const gap = $derived(geom.side === "below" ? geom.edge - geom.laneTop : geom.laneBottom - geom.edge);
@@ -81,6 +89,8 @@ const leader = $derived(isPoint ? leaderLine(bbox, geom) : null);
 $effect(() => {
 	if (!el) return;
 	const node = el;
+	const cardScale = getComputedStyle(node).getPropertyValue("--popover-scale");
+	scale = cardScale ? Number(cardScale) : 1;
 
 	let passthrough = false;
 	const pointers = new Set<number>();
@@ -172,6 +182,10 @@ $effect(() => {
 	}
 	.rt-fmp-lane--above {
 		flex-direction: column-reverse;
+	}
+	:global(.map-popovers) .rt-fmp {
+		--popover-scale: 0.8;
+		zoom: var(--popover-scale);
 	}
 	.rt-fmp {
 		position: relative;
