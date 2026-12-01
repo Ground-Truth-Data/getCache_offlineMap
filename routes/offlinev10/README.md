@@ -79,15 +79,15 @@ with its `BudgetError`; nothing pops up over the map. Bytes are the only
 wall; there is no cap on the number of areas, since many maps with many pins
 each is normal.
 
-**An imported pin is any other pin.** Every pin of every map earns its blob,
-whoever made it. A pin within `PHOTO_REUSE_KM` of a held photo reuses it
+**Only a place the planter makes downloads.** A sign-in, restore, sync or
+import that fills the map list downloads nothing (Chris, 1 Dec 2026, after
+fresh test browsers made offline-tiles-dev 5M calls a day). A pin within `PHOTO_REUSE_KM` of a held photo reuses it
 (`photoCovering` in `store.ts`, the one coverage test the SAVE AREA tile and
 the open rule also ask), so a dense import costs one photo per patch of
 ground, not one per pin.
 
 An evicted area keeps its row with `removed` set and its tiles and photo
-freed, so the engine does not fetch it straight back and push out the next one;
-it comes back when its pin is on screen. At boot the engine also removes areas
+freed; it comes back only when the planter saves that area again. At boot the engine also removes areas
 unopened for `STALE_AREA_MONTHS` (12). `listRegions` never returns a removed row.
 
 **The whole-blob check** (`checkRegions` in `store.ts`): every tile of a blob
@@ -136,12 +136,12 @@ not in it. A row with no `place` gets one on the page's next refresh.
 ## Pins, the ruler and the library
 
 The queue lives in `blobService.ts`, started once by
-`(getcache)/+layout@.svelte` beside the bake service. A pin dropped or
-moved anywhere in the app — the online map above all — earns its blob the
-moment it lands, while there is still signal; people open the offline preview when
-they need it, and by then it is too late. The page only listens (`onBlob`) to
-light the dock and time the paint, and reflects a download that started on
-another page. Every pin earns its blob, however old.
+`(getcache)/+layout@.svelte` beside the bake service. A pin, piece, block or
+track the planter makes anywhere in the app — the online map above all —
+earns its blob the moment it lands (the host's `placed` port), while there is
+still signal; people open the offline preview when they need it, and by then it
+is too late. The page only listens (`onBlob`) to light the dock and time the
+paint, and reflects a download that started on another page.
 
 The gesture is the one both other maps use (`doubleTapToPin.ts`): double-tap
 or long-press plants the Snake Ruler's first node; Save drops a pin, which

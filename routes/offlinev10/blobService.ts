@@ -1,9 +1,9 @@
-/** The blob engine, app-wide: a pin dropped anywhere earns its blob while
+/** The blob engine, app-wide: a pin the planter drops earns its blob while
  * there is signal, or the moment it comes back. One queue, one download at a time. A blob is its
  * pin's spot, not its ground — a pin over an older blob's tiles still earns
  * its own row and photo, fetching nothing. A deleted pin takes its blob, even one deleted while the engine was not watching. */
 
-import type { HostPorts } from "../../lib/shared/hostPorts";
+import type { HostPlace, HostPorts } from "../../lib/shared/hostPorts";
 import { getSatImageByKey, isCurrentPhoto, pieceKey } from "../../lib/onPhone/satellite/satelliteImage";
 import { BudgetError, isStale } from "./budget";
 import { downloadRegion, type Progress, roomFor } from "./download";
@@ -15,7 +15,6 @@ import {
 	listRegions,
 	type Region,
 	regionId,
-	regionKnown,
 	regionRow,
 	touchRegions,
 } from "./store";
@@ -44,8 +43,6 @@ interface Ask {
 	kind?: string;
 	/** the row being repaired: its missing tiles are fetched and the row keeps its place */
 	keep?: Region;
-	/** back in view: a removed row is fetched again rather than left alone */
-	revive?: boolean;
 }
 
 // The only account of what the engine pulled; off unless the debug route turns it on.
@@ -93,26 +90,25 @@ export function blobInFlight(): InFlight | null {
 	return current;
 }
 
-// A removed area's row stays, so its pin is not fetched straight back — until it is back in view.
-const onDisk = regionKnown;
+// A removed or half-filled row is not on the phone: the planter asking again fetches it.
 const whole = async (id: string): Promise<boolean> => {
 	const r = await regionRow(id);
 	return !!r && !r.removed && !r.filling;
 };
 
-/** True when actually queued; false when disk or the queue already has this spot. `rings` for a piece's blob, which bakes its photo; `pin` for one that goes with its place; `revive` fetches a removed one again. */
+/** True when actually queued; false when disk or the queue already has this spot. `rings` for a piece's blob, which bakes its photo; `pin` for one that goes with its place. */
 export async function queueBlob(
 	lng: number,
 	lat: number,
-	opts: { rings?: [number, number][][] | null; kind?: string; revive?: boolean } = {},
+	opts: { rings?: [number, number][][] | null; kind?: string } = {},
 ): Promise<boolean> {
 	const id = regionId(lng, lat);
 	if (queued.has(id)) return false;
-	if (await (opts.revive ? whole : onDisk)(id)) return false;
+	if (await whole(id)) return false;
 	// A second ask for the same spot can land during the await.
 	if (queued.has(id)) return false;
 	queued.add(id);
-	queue.push({ at: [lng, lat], id, rings: opts.rings ?? undefined, kind: opts.kind, revive: opts.revive });
+	queue.push({ at: [lng, lat], id, rings: opts.rings ?? undefined, kind: opts.kind });
 	void drain();
 	return true;
 }
@@ -133,7 +129,7 @@ async function drain(): Promise<void> {
 	try {
 		while (queue.length) {
 			const ask = queue.shift() as Ask;
-			if (!offline() && (ask.keep || !(await (ask.revive ? whole : onDisk)(ask.id)))) await download(ask);
+			if (!offline() && (ask.keep || !(await whole(ask.id)))) await download(ask);
 			queued.delete(ask.id);
 		}
 	} finally {
@@ -211,9 +207,8 @@ let shown: Box | null = null;
 const seenAt = new Map<string, number>();
 const lastSeen = (r: Region): number => seenAt.get(r.id) ?? r.lastOpened ?? r.at;
 
-/** The map just showed this box. Areas under it go to the top of the stack, and every pin on it
- * gets its whole blob — roads, water and photo — fetched again if it was evicted, never fetched or
- * is missing a piece. Zoomed out past a region's own zoom, nothing is "seen". */
+/** The map just showed this box. Areas under it go to the top of the stack, and one on the phone that is missing a
+ * piece gets it again. Zoomed out past a region's own zoom, nothing is "seen". */
 export async function viewing(box: Box, zoom: number): Promise<void> {
 	shown = zoom >= ANCHOR_Z - 2 ? box : null;
 	if (shown) return look(shown);
@@ -231,11 +226,12 @@ async function look(box: Box): Promise<void> {
 		for (const r of rows)
 			if (touched.has(r.id) && ((missing[r.id] ?? 0) > 0 || (r.photoKey && pieces?.has(r.id) && !isCurrentPhoto(await getSatImageByKey(r.photoKey))))) void repairBlob(r);
 	}
-	for (const p of host?.places() ?? [])
-		p.anchors.forEach((at, i) => {
-			if (at[0] < box.w || at[0] > box.e || at[1] < box.s || at[1] > box.n) return;
-			void queueBlob(at[0], at[1], { rings: p.rings?.[i], kind: p.kind, revive: true });
-		});
+}
+
+// The places the planter made this session: one that missed its signal is asked for again when signal returns.
+const pinnedHere: HostPlace[] = [];
+function queuePlace(p: HostPlace): void {
+	p.anchors.forEach(([lng, lat], i) => void queueBlob(lng, lat, { rings: p.rings?.[i], kind: p.kind }));
 }
 
 async function removeBlob(id: string): Promise<void> {
@@ -272,33 +268,28 @@ export function photoIds(): Set<string> | null {
 	return ids;
 }
 
-/** Every place earns a blob at each anchor; only a piece's also bakes a photo. */
+/** A place the planter makes earns a blob at each anchor; only a piece's also bakes a photo. A sign-in, restore or
+ * import that fills the list downloads nothing (Chris, 1 Dec 2026: 5M tile calls a day). */
 export function startBlobService(ports: HostPorts): () => void {
 	if (stop)
 		return () => {
 			/* the first start's stop owns shutdown */
 		};
 	host = ports;
-	say("[offlineV10] blob engine on — every pin, piece and block earns a blob");
+	say("[offlineV10] blob engine on — a place the planter makes earns a blob");
 	void removeStaleAreas().catch((e) => console.error("[offlineV10] stale sweep failed", e));
 	// A spot that leaves this set was deleted or moved while watched. The first ready read only sets it: a fresh file
 	// before its refill reads empty, and judging disk against that deleted every saved area (10 Nov). An area whose pin
 	// went while the app was shut is left to the LRU and the stale sweep.
 	let seen: Set<string> | null = null;
-	// Diff the pins against disk rather than remember what failed: a pin that missed its signal is just a pin with no blob.
-	const reconcile = (): Set<string> | null => {
-		if (!ports.ready()) return null;
-		const now = new Set<string>();
-		for (const p of ports.places()) {
-			p.anchors.forEach(([lng, lat], i) => {
-				now.add(regionId(lng, lat));
-				void queueBlob(lng, lat, { rings: p.rings?.[i], kind: p.kind });
-			});
-		}
-		return now;
-	};
+	const ids = (): Set<string> | null =>
+		ports.ready() ? new Set(ports.places().flatMap((p) => p.anchors.map(([lng, lat]) => regionId(lng, lat)))) : null;
+	const offPlaced = ports.placed((p) => {
+		pinnedHere.push(p);
+		queuePlace(p);
+	});
 	const off = ports.onPlacesChanged(() => {
-		const now = reconcile();
+		const now = ids();
 		if (!now) return;
 		emit({ kind: "pins" });
 		// The map's first look can land before the pins load, and an import lands under a still camera.
@@ -308,10 +299,12 @@ export function startBlobService(ports: HostPorts): () => void {
 		seen = now;
 		for (const id of before ?? []) if (!now.has(id)) void removeBlob(id);
 	});
-	resume = () => void reconcile();
+	resume = () => pinnedHere.forEach(queuePlace);
 	window.addEventListener("online", unpark);
 	stop = () => {
 		off();
+		offPlaced();
+		pinnedHere.length = 0;
 		window.removeEventListener("online", unpark);
 		clearTimeout(parked);
 		parked = undefined;
