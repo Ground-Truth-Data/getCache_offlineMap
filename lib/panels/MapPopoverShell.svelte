@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
-import { leaderLine, placePopover } from "./mapPopoverGeom";
+import { CARD_WIDTH, leaderLine, placePopover } from "./mapPopoverGeom";
 import { readFloorY, readTopBarH } from "../shared/mapKeepOut";
 
 let {
@@ -8,7 +8,7 @@ let {
 	containerWidth,
 	containerHeight,
 	isPoint = false,
-	wide = false,
+	cardWidth = CARD_WIDTH,
 	scrollLocked = false,
 	children,
 }: {
@@ -16,7 +16,7 @@ let {
 	containerWidth: number;
 	containerHeight: number;
 	isPoint?: boolean;
-	wide?: boolean;
+	cardWidth?: number;
 	/** ⚠️ Must stay frozen during edit-spotlight or the focused row slides out from under the scrim. */
 	scrollLocked?: boolean;
 	children: Snippet;
@@ -55,7 +55,7 @@ const geom = $derived(
 		containerWidth,
 		containerHeight,
 		isPoint,
-		wide,
+		cardWidth,
 		topReserve: TOP_RESERVE,
 		topWall: readTopBarH() + FLOOR_GAP,
 		bottomReserve: floorReserve(),

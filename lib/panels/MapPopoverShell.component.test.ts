@@ -6,7 +6,7 @@ import { render } from "@testing-library/svelte";
 import { createRawSnippet } from "svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import MapPopoverShell from "./MapPopoverShell.svelte";
-import { placePopover } from "./mapPopoverGeom";
+import { CARD_WIDTH, placePopover } from "./mapPopoverGeom";
 
 const W = 400;
 const H = 800;
@@ -34,7 +34,7 @@ describe("MapPopoverShell", () => {
 		const { container } = render(MapPopoverShell, { bbox, containerWidth: W, containerHeight: H, isPoint: true, children });
 		const card = container.querySelector<HTMLDivElement>(".rt-fmp")!;
 		expect(card.querySelector(".body")!.textContent).toBe("Block 7");
-		const g = placePopover({ bbox, containerWidth: W, containerHeight: H, isPoint: true, wide: false, topReserve: 150, topWall: 72, bottomReserve: 8, crow: null });
+		const g = placePopover({ bbox, containerWidth: W, containerHeight: H, isPoint: true, cardWidth: CARD_WIDTH, topReserve: 150, topWall: 72, bottomReserve: 8, crow: null });
 		const lane = card.parentElement!;
 		expect([lane.style.left, lane.style.top, lane.style.width]).toEqual([`${g.left}px`, `${g.laneTop}px`, `${g.width}px`]);
 		const held = g.side === "below" ? g.edge - g.laneTop : g.laneBottom - g.edge;
@@ -52,7 +52,7 @@ describe("MapPopoverShell", () => {
 	});
 
 	it("a shape gets no leader, and a locked card says so", () => {
-		const { container } = render(MapPopoverShell, { bbox, containerWidth: W, containerHeight: H, wide: true, scrollLocked: true, children });
+		const { container } = render(MapPopoverShell, { bbox, containerWidth: W, containerHeight: H, scrollLocked: true, children });
 		expect(container.querySelector("svg.rt-fmp-leader")).toBeNull();
 		expect(container.querySelector<HTMLElement>(".rt-fmp-gap")!.style.flexShrink, "a shape's card may slide over its shape to show whole").toBe("1");
 		expect(container.querySelector(".rt-fmp")!.classList.contains("rt-fmp--locked")).toBe(true);

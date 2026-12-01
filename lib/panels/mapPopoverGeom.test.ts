@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { leaderLine, MIN_OPEN, type PlaceInput, placePopover } from "./mapPopoverGeom";
+import { CARD_WIDTH, leaderLine, MIN_OPEN, type PlaceInput, placePopover } from "./mapPopoverGeom";
 
 // Chrome reserves, mirroring MapPopoverShell's.
 const TOP = 150;
@@ -19,7 +19,7 @@ function place(over: Partial<PlaceInput> = {}) {
 		containerWidth: W,
 		containerHeight: H,
 		isPoint: true,
-		wide: false,
+		cardWidth: CARD_WIDTH,
 		topReserve: TOP,
 		topWall: WALL,
 		bottomReserve: BOTTOM,
@@ -126,7 +126,7 @@ describe("placePopover — horizontal placement", () => {
 
 	it("keeps its width when it opens wholly under the crow tile", () => {
 		const crow = { left: 320, top: 150, bottom: 220 };
-		const p = place({ bbox: pinAt(330), crow, wide: true });
+		const p = place({ bbox: pinAt(330), crow, cardWidth: 366 });
 		expect(p.left + p.width).toBeGreaterThan(crow.left - 10);
 	});
 });

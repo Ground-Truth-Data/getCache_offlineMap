@@ -252,7 +252,7 @@ async function deleteHere() {
 </script>
 
 {#if q704}
-<MapPopoverShell {bbox} {containerWidth} {containerHeight} isPoint={true} scrollLocked={focusing}>
+<MapPopoverShell {bbox} {containerWidth} {containerHeight} isPoint={true} cardWidth={366} scrollLocked={focusing}>
 	<div class="plot-pop">
 		<div class="rt-pop-hdr">
 			{#if mapNo}
@@ -378,9 +378,71 @@ async function deleteHere() {
 		display: flex;
 		flex-direction: column;
 		gap: 8px;
-		/* With the shell's 8px 5px, the plate and every pill clear the border as board B draws them. */
-		padding: 6px 9px 4px;
+		/* With the shell's 8px 5px, everything sits 12px in from the border, as board B draws it. */
+		padding: 4px 7px;
 		color: var(--rt-fg, #f3ead2);
+	}
+	/* Board B's sizes, kept to this card so the shared pills elsewhere stay as they are. */
+	.plot-pop :global(.rt-pop-hdr) {
+		gap: 6px;
+	}
+	.plot-pop :global(.rt-pop-hdr .rt-icon-btn) {
+		width: 36px;
+		height: 36px;
+		border-radius: 12px;
+	}
+	.plot-pop :global(.rt-pop-hdr .rt-icon-btn svg) {
+		width: 20px;
+		height: 20px;
+	}
+	.plot-pop :global(.np) {
+		min-height: 47px;
+	}
+	.plot-pop :global(.id-pill) {
+		height: 24px;
+		padding: 0 9px;
+		font-size: 15px;
+		line-height: 21px;
+	}
+	.plot-pop :global(.nest-time) {
+		font-size: 15px;
+	}
+	.plot-pop :global(.pm-num) {
+		align-items: center;
+		gap: 6px;
+		font-size: 34px;
+	}
+	.plot-pop :global(.pm-nl small),
+	.plot-pop :global(.tc-n[data-label]::before) {
+		display: none;
+	}
+	.plot-pop :global(.tc-n[data-label]) {
+		padding-top: 0;
+	}
+	.plot-pop :global(.pm-j) {
+		margin: 0;
+		font-size: 22px;
+	}
+	.plot-pop :global(.pm-tile) {
+		min-width: 65px;
+		height: 51px;
+		border-radius: 12px;
+		font-size: 20px;
+	}
+	.plot-pop :global(.pm-tile small) {
+		font-size: 11px;
+	}
+	.plot-pop :global(.pm-pct) {
+		padding: 5px 8px;
+		font-size: 16px;
+	}
+	.plot-pop :global(.pm-pct-key) {
+		margin-right: 6px;
+		font-size: 12px;
+	}
+	.plot-pop :global(.np-go) {
+		width: 26px;
+		height: 26px;
 	}
 
 	.pp-deck {
@@ -399,7 +461,8 @@ async function deleteHere() {
 		min-width: min-content;
 		margin: 0;
 		font-family: var(--rt-font-display);
-		font-size: 15px;
+		font-size: 21px;
+		text-transform: lowercase;
 		font-weight: normal;
 		line-height: 1;
 		letter-spacing: var(--rt-ls-display);
@@ -423,12 +486,12 @@ async function deleteHere() {
 	.pp-pcts {
 		flex: none;
 		display: grid;
-		gap: 3px;
+		gap: 4px;
 		text-align: center;
 	}
 	.pp-role-art {
 		width: auto;
-		height: 24px;
+		height: 28px;
 	}
 	.pp-who {
 		display: flex;
@@ -438,7 +501,7 @@ async function deleteHere() {
 	}
 	.pp-role {
 		flex: none;
-		font-size: 15px;
+		font-size: 18px;
 		text-transform: lowercase;
 		color: var(--rust);
 	}
