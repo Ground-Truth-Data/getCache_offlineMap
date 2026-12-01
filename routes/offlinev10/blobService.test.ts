@@ -16,7 +16,7 @@ let keepAsked = 0;
 vi.mock("./store", () => ({
 	AreaGone: class AreaGone extends Error {},
 	regionsSnapshot: () => ({ version: 0, regions: Promise.resolve([...disk]) }),
-	regionKnown: async (id: string) => disk.some((r) => r.id === id),
+	regionRow: async (id: string) => disk.find((r) => r.id === id),
 	listRegions: async () => [...disk],
 	keepStorage: async () => {
 		keepAsked++;
@@ -78,13 +78,12 @@ const PENTICTON: [number, number] = [-119.5937, 49.4991];
 const SPOKANE: [number, number] = [-117.426, 47.6588];
 const RING: [number, number][] = [[-119.6, 49.49], [-119.59, 49.49], [-119.59, 49.5], [-119.6, 49.49]];
 const tick = () => new Promise((r) => setTimeout(r, 0));
-const soon = () => new Date(Date.now() + 1000).toISOString();
-const ago = () => new Date(Date.now() - 1000).toISOString();
 
 function fakePorts(
 	places: () => HostPorts["places"] extends () => infer P ? P : never,
 ) {
 	let cb: (() => void) | null = null;
+	let made: ((p: HostPlace) => void) | null = null;
 	const ports = {
 		places,
 		ready: () => true,
@@ -95,8 +94,14 @@ function fakePorts(
 				cb = null;
 			};
 		},
+		placed: (fn: (p: HostPlace) => void) => {
+			made = fn;
+			return () => {
+				made = null;
+			};
+		},
 	} as unknown as HostPorts;
-	return { ports, changed: () => cb?.(), listening: () => cb !== null };
+	return { ports, changed: () => cb?.(), listening: () => cb !== null, pin: (p: HostPlace) => made?.(p) };
 }
 
 beforeEach(async () => {
@@ -112,54 +117,47 @@ beforeEach(async () => {
 });
 
 describe("blob service", () => {
-	it("every pin earns a blob, however old, and a new one queues behind it", async () => {
-		const list = [
-			{ kind: "pin", anchors: [PENTICTON], lastTouchedAt: ago() },
-		];
-		const { ports, changed, listening } = fakePorts(() => list);
+	// Tiles come down when the planter pins an area, never because a sign-in, restore or import filled the list.
+	it("a sign-in or restore that fills the list downloads nothing; a place the planter makes downloads its area", async () => {
+		const list: HostPlace[] = [];
+		const { ports, changed, pin } = fakePorts(() => list);
 		const stop = startBlobService(ports);
-		expect(keepAsked).toBe(0);
+		list.push({ kind: "pin", anchors: [PENTICTON] }, { kind: "block", anchors: [SPOKANE], rings: [[RING]] });
+		changed();
+		await tick();
+		await tick();
+		expect(downloads).toEqual([]);
+		pin({ kind: "pin", anchors: [SPOKANE] });
+		await tick();
+		expect(downloads).toEqual([SPOKANE]);
+		release?.();
+		await tick();
+		stop();
+	});
+
+	it("each place the planter makes earns a blob, queued behind the one before", async () => {
+		const { ports, pin, listening } = fakePorts(() => []);
+		const stop = startBlobService(ports);
+		const kept = keepAsked;
+		pin({ kind: "pin", anchors: [PENTICTON] });
 		await tick();
 		expect(downloads).toEqual([PENTICTON]);
-		list.push({ kind: "pin", anchors: [SPOKANE], lastTouchedAt: soon() });
-		changed();
+		pin({ kind: "pin", anchors: [SPOKANE] });
 		release?.();
 		await tick();
 		await tick();
 		expect(downloads).toEqual([PENTICTON, SPOKANE]);
-		expect(keepAsked).toBe(1);
+		expect(keepAsked).toBe(kept + 1);
 		release?.();
 		await tick();
 		stop();
 		expect(listening()).toBe(false);
 	});
 
-	it("every pin of an imported map earns its blob, not only the one opened first", async () => {
-		const pins: [number, number][] = [[-76.2, 45.05], [-76.17, 45.03], [-76.14, 45.01], [-76.11, 44.99], [-76.08, 44.97]];
-		const set = { key: "m1", name: "Five pins" };
-		const { ports } = fakePorts(() => pins.map((at) => ({ kind: "pin", anchors: [at], set })));
-		const stop = startBlobService(ports);
-		for (let i = 0; i < pins.length; i++) {
-			await tick();
-			await tick();
-			release?.();
-		}
-		await tick();
-		expect(downloads).toEqual(pins);
-		stop();
-	});
-
 	it("a shape bakes every anchor, roads only — no photo", async () => {
-		const list = [
-			{
-				kind: "line",
-				anchors: [PENTICTON, SPOKANE],
-				lastTouchedAt: soon(),
-
-			},
-		];
-		const { ports } = fakePorts(() => list);
+		const { ports, pin } = fakePorts(() => []);
 		const stop = startBlobService(ports);
+		pin({ kind: "line", anchors: [PENTICTON, SPOKANE] });
 		await tick();
 		expect(downloads).toEqual([PENTICTON]);
 		release?.();
@@ -173,25 +171,10 @@ describe("blob service", () => {
 		stop();
 	});
 
-	it("a shape drawn before the page opened still bakes, roads only", async () => {
-		const list = [{ kind: "pin", anchors: [PENTICTON], lastTouchedAt: ago() }];
-		const { ports, listening } = fakePorts(() => list);
+	it("a piece takes a PHOTO keyed by its ring, where a pin does not", async () => {
+		const { ports, pin } = fakePorts(() => []);
 		const stop = startBlobService(ports);
-		expect(listening()).toBe(true);
-		await tick();
-		expect(downloads).toEqual([PENTICTON]);
-		release?.();
-		await tick();
-		await tick();
-		expect(disk.map((r) => r.photoKey)).toEqual([undefined]);
-		stop();
-	});
-
-	it("a piece takes a PHOTO keyed by its ring, where a pin of the same age does not", async () => {
-		const list = [{ kind: "pin", anchors: [PENTICTON], rings: [[RING]], lastTouchedAt: ago() }];
-		const { ports, listening } = fakePorts(() => list);
-		const stop = startBlobService(ports);
-		expect(listening()).toBe(true);
+		pin({ kind: "block", anchors: [PENTICTON], rings: [[RING]] });
 		await tick();
 		expect(downloads).toEqual([PENTICTON]);
 		release?.();
@@ -230,8 +213,9 @@ describe("blob service", () => {
 			{ kind: "pin", anchors: [PENTICTON], rings: [[RING]] },
 			{ kind: "pin", anchors: [SPOKANE] },
 		];
-		const { ports, changed } = fakePorts(() => list);
+		const { ports, changed, pin } = fakePorts(() => list);
 		const stop = startBlobService(ports);
+		pin(list[0]!);
 		await tick();
 		release?.();
 		await tick();
@@ -273,9 +257,9 @@ describe("blob service", () => {
 		failNext = true;
 		const events: string[] = [];
 		const off = onBlob((e) => events.push(e.kind));
-		const list = [{ kind: "pin", anchors: [PENTICTON], lastTouchedAt: soon() }];
-		const { ports } = fakePorts(() => list);
+		const { ports, pin } = fakePorts(() => []);
 		const stop = startBlobService(ports);
+		pin({ kind: "pin", anchors: [PENTICTON] });
 		await tick();
 		await tick();
 		expect(events).toEqual(["pins", "start", "failed"]);
@@ -300,17 +284,17 @@ describe("blob service", () => {
 		off();
 	});
 
-	it("with no signal, a minute of place changes asks once; signal back or a long wait asks again", async () => {
+	it("with no signal, a minute of pins at one spot asks once; signal back or a long wait asks again", async () => {
 		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
 		const step = () => vi.advanceTimersByTimeAsync(0);
-		const list = [{ kind: "pin", anchors: [PENTICTON], lastTouchedAt: soon() }];
-		const { ports, changed } = fakePorts(() => list);
+		const { ports, pin } = fakePorts(() => []);
 		failNext = true;
 		const stop = startBlobService(ports);
+		pin({ kind: "pin", anchors: [PENTICTON] });
 		await step();
 		for (let s = 0; s < 60; s++) {
 			failNext = true;
-			changed();
+			pin({ kind: "pin", anchors: [PENTICTON] });
 			await vi.advanceTimersByTimeAsync(1000);
 		}
 		expect(downloads).toEqual([PENTICTON]);
@@ -333,9 +317,9 @@ describe("blob service", () => {
 			net.onLine = false;
 			return new TypeError("Failed to fetch");
 		};
-		const list = [{ kind: "pin", anchors: [PENTICTON], lastTouchedAt: soon() }];
-		const { ports } = fakePorts(() => list);
+		const { ports, pin } = fakePorts(() => []);
 		const stop = startBlobService(ports);
+		pin({ kind: "pin", anchors: [PENTICTON] });
 		try {
 			await tick();
 			await tick();

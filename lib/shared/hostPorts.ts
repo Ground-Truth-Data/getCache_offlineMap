@@ -17,4 +17,6 @@ export interface HostPorts {
 	ready(): boolean;
 	/** Register for "the list changed" — a PUSH, not a reactive read; must fire on every add/move/delete/import/restore, and once on register. ⚠️ Required, not a preference — an $effect reading host state across a module boundary silently failed to fire on a fresh pin drop. */
 	onPlacesChanged(fn: () => void): () => void;
+	/** Register for "the planter just made this place" — the only thing that downloads an area. Never a sync, restore or import. */
+	placed(fn: (p: HostPlace) => void): () => void;
 }

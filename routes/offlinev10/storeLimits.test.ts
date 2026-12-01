@@ -189,6 +189,7 @@ describe("a removed area's row leaves with its pin", () => {
 				fn();
 				return () => undefined;
 			},
+			placed: () => () => undefined,
 		} as unknown as HostPorts;
 		const stop = startBlobService(ports);
 		pins.length = 0;
@@ -219,6 +220,7 @@ describe("an area lives and dies with its pin", () => {
 				fn();
 				return () => undefined;
 			},
+			placed: () => () => undefined,
 		} as unknown as HostPorts;
 		const stop = startBlobService(ports);
 		try {
@@ -296,13 +298,15 @@ describe("offline areas are an LRU cache of the 16 MB test budget", { timeout: 3
 		return fill.map((r) => r.id);
 	}
 
-	/** The host's pins: the four that filled the budget plus any dropped since. */
-	function host(extra: [number, number][] = []): HostPorts {
-		const pins = [0, 1, 2, 3].map(far).concat(extra);
+	/** The host's pins: the four that filled the budget plus the ones the planter drops now. */
+	function host(dropped: [number, number][] = []): HostPorts {
+		const piece = (a: [number, number]) => ({ kind: "piece", anchors: [a], rings: [[ringAt(a)]] });
+		const pins = [0, 1, 2, 3].map(far).concat(dropped);
 		return {
-			places: () => pins.map((a) => ({ kind: "piece", anchors: [a], rings: [[ringAt(a)]] })),
+			places: () => pins.map(piece),
 			ready: () => true,
 			onPlacesChanged: (fn: () => void) => (fn(), () => undefined),
+			placed: (fn) => (dropped.forEach((a) => fn(piece(a))), () => undefined),
 		};
 	}
 
@@ -325,7 +329,7 @@ describe("offline areas are an LRU cache of the 16 MB test budget", { timeout: 3
 	it("A: a drawn piece stores its blob, its satellite photo asked for as its tiles start", async () => {
 		const at = far(5);
 		const stopPhotos = startPhotoService();
-		stop = startBlobService({ ...host(), places: () => [{ kind: "piece", anchors: [at], rings: [[ringAt(at)]] }] });
+		stop = startBlobService(host([at]));
 		await vi.waitFor(async () => expect(await regionKnown(regionId(...at))).toBe(true), SWEEP);
 		expect((await checkRegions())[regionId(...at)]).toBe(0);
 		expect(await orphanTiles()).toEqual([]);
@@ -339,18 +343,8 @@ describe("offline areas are an LRU cache of the 16 MB test budget", { timeout: 3
 		stop = startBlobService(host([at]));
 		await vi.waitFor(async () => expect(await ids()).toEqual([...rest, regionId(...at)].sort()), SWEEP);
 		expect(await usedBytes()).toBeLessThanOrEqual(16 * MB);
-		// The evicted pin keeps its row as removed, so the reconcile does not fetch it straight back.
+		// The evicted pin keeps its row as removed.
 		expect(await regionKnown(oldest)).toBe(true);
-	});
-
-	it("C: an evicted area that comes back into view downloads again and goes to the top", async () => {
-		const [oldest] = await fillToBudget();
-		const at = far(5);
-		stop = startBlobService(host([at]));
-		await vi.waitFor(async () => expect(await ids()).not.toContain(oldest), SWEEP);
-		await viewing(view(far(0)), 12);
-		await vi.waitFor(async () => expect((await listRegions())[0].id).toBe(oldest), SWEEP);
-		expect(await usedBytes()).toBeLessThanOrEqual(16 * MB);
 	});
 
 	it("D: an area on the visible map is never evicted, however old", async () => {
