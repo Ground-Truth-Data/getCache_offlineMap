@@ -257,7 +257,7 @@ export interface MapQ704Ports {
 	celebrate: { onInputComplete(): void };
 	loadInspection(): Promise<{ block: MapQ704BlockHeader; rows: MapQ704PlotRow[] } | null>;
 	/** mapFeatureKey → the per-map plot number the user sees. */
-	activeMapNumbering(): Map<string, number>;
+	activeMapNumbering(): ReadonlyMap<string, number>;
 	plotByGpsKey(mapFeatureKey: string): MapQ704PlotPinData | null;
 	plotFullCodeByGpsKey(mapFeatureKey: string): string;
 	/** null until the plot holds a count. */
