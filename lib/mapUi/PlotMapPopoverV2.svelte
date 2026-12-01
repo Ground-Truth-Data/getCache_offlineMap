@@ -105,6 +105,7 @@ const faultGroups = $derived.by<[string, number][]>(() => {
 
 // Loaded VERBATIM, no repair: an illegal buried null makes the deck's assertThread THROW on purpose.
 let block = $state({
+	name: undefined as string | undefined,
 	blockKey: "",
 	blockName: "",
 	treesPerHa: null as number | null,
@@ -275,8 +276,11 @@ async function deleteHere() {
 				{@const d = new Date(people.at)}
 				{@const mapNo = q704.activeMapNumbering().get(mapFeatureKey)}
 				<NestPill stack="middle">
-				{#snippet glyph()}{#if mapNo}<span class="map-pin-plot map-pin-plot--drawn" data-plot-no><span class="map-pin-plot__num">{mapNo}</span></span>{/if}{/snippet}
 				<span class="pp-r1">
+					<span class="pp-id">
+						{#if mapNo}<span class="map-pin-plot map-pin-plot--drawn" data-plot-no><span class="map-pin-plot__num">{mapNo}</span></span>{/if}
+						{#if block.name}<span class="pp-survey" data-survey-name>{block.name}</span>{/if}
+					</span>
 					<span class="nest-time pp-when">{d.getDate()} {d.toLocaleDateString(getLocale(), { month: "short" })} {d.getFullYear()}<br />{d.toLocaleTimeString(getLocale(), { hour: "numeric", minute: "2-digit", hour12: true }).replace(/\s*([ap])\.?\s*m\.?$/i, (_, x: string) => x.toLowerCase())}</span>
 				</span>
 				<span class="pp-r2">
@@ -398,8 +402,24 @@ async function deleteHere() {
 	.pp-r1 {
 		display: flex;
 		align-items: flex-start;
-		justify-content: flex-end;
+		justify-content: space-between;
 		gap: 10px;
+	}
+	.pp-id {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		min-width: 0;
+		--plate: 28px;
+	}
+	.pp-survey {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-family: var(--rt-font-display);
+		font-size: 15px;
+		letter-spacing: var(--rt-ls-display);
+		color: var(--rt-yellow);
 	}
 	.pp-when {
 		flex: none;
