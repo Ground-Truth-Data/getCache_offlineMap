@@ -8,7 +8,10 @@ import { onDestroy, onMount } from "svelte";
 import { fade } from "svelte/transition";
 import MapPopoverShell from "../panels/MapPopoverShell.svelte";
 import { ago } from "$gc/ago";
-import PeopleGrid from "$gc/PeopleGrid.svelte";
+import contactGold from "$gc/assets/contact_gold.webp";
+import shovelGold from "$gc/assets/shovel_gold.webp";
+import { iconSvg } from "$gc/iconPaths";
+import IdentityPill from "$gc/IdentityPill.svelte";
 import NestGroup from "$gc/NestGroup.svelte";
 import NestPill from "$gc/NestPill.svelte";
 import { counts, delta, pct } from "$gc/PlotMarks.svelte";
@@ -105,7 +108,6 @@ const faultGroups = $derived.by<[string, number][]>(() => {
 
 // Loaded VERBATIM, no repair: an illegal buried null makes the deck's assertThread THROW on purpose.
 let block = $state({
-	name: undefined as string | undefined,
 	blockKey: "",
 	blockName: "",
 	treesPerHa: null as number | null,
@@ -234,6 +236,12 @@ $effect(() => {
 });
 
 let unfolded = $state(false);
+// Planters named before "+N"; the fold shows the rest.
+const SHOWN = 2;
+let plantersOpen = $state(false);
+// The pin's signs (pinMarkers.ts, StatusDots.svelte): keep size and stroke in step.
+const SIGN = { under: iconSvg("minus", 9, 4), over: iconSvg("plus", 9, 4) };
+const mapNo = $derived(q704?.activeMapNumbering().get(mapFeatureKey));
 let confirmingDelete = $state(false);
 async function deleteHere() {
 	confirmingDelete = false;
@@ -247,7 +255,15 @@ async function deleteHere() {
 <MapPopoverShell {bbox} {containerWidth} {containerHeight} isPoint={true} wide={true} scrollLocked={focusing}>
 	<div class="plot-pop">
 		<div class="rt-pop-hdr">
-			<img class="pp-glyph" src={iconPath("quality")} alt="" />
+			{#if mapNo}
+				<!-- The pin's own plate and status dots, so the card names the pin it hangs from. -->
+				<span class="map-pin-plot map-pin-plot--drawn pp-plate" class:map-pin-plot--under={counted && short > 0} class:map-pin-plot--over={counted && excess > 0} class:map-pin-plot--fault={faultGroups.length > 0} data-plot-no>
+					<span class="map-pin-plot__num">{mapNo}</span>
+					<span class="q704-dots"><span class="q704-dot q704-dot--under">{@html SIGN.under}</span><span class="q704-dot q704-dot--over">{@html SIGN.over}</span><span class="q704-dot q704-dot--fault"></span></span>
+				</span>
+			{:else}
+				<img class="pp-glyph" src={iconPath("quality")} alt="" />
+			{/if}
 			<h2 class="pp-title">{m.ofmap_ui_quality_plot()}</h2>
 			<!-- Any EXISTING plot, not only a counted one: the plot whose count did not land is the one you most need to open. No close: a tap off the card closes it. -->
 			{#if canOpenInForm}
@@ -258,7 +274,6 @@ async function deleteHere() {
 						</button>
 					{/snippet}
 				</ports.ui.SharePicker>
-				{#if plotKey}<ports.ui.InboxTruck featureKey={mapFeatureKey} link={`plot:${plotKey}`} />{/if}
 				<button class="rt-icon-btn rt-icon-btn--share" aria-label={m.ofmap_ui_plot_edit_aria()} title={m.ofmap_ui_plot_edit_aria()} onclick={() => onOpenInForm(plotNo)}>
 					<img class="pp-btn-art" src={iconPath("quality")} alt="" />
 				</button>
@@ -273,25 +288,12 @@ async function deleteHere() {
 		<NestGroup>
 			<!-- Only a surveyed plot has a pill here: its number alone did nothing (Chris, 28 Nov). -->
 			{#if people}
-				{@const d = new Date(people.at)}
-				{@const mapNo = q704.activeMapNumbering().get(mapFeatureKey)}
-				<NestPill stack="middle">
-				<span class="pp-r1">
-					<span class="pp-id">
-						{#if mapNo}<span class="map-pin-plot map-pin-plot--drawn" data-plot-no><span class="map-pin-plot__num">{mapNo}</span></span>{/if}
-						{#if block.name}<span class="pp-survey" data-survey-name>{block.name}</span>{/if}
-					</span>
-					<span class="nest-time pp-when">{d.getDate()} {d.toLocaleDateString(getLocale(), { month: "short" })} {d.getFullYear()}<br />{d.toLocaleTimeString(getLocale(), { hour: "numeric", minute: "2-digit", hour12: true }).replace(/\s*([ap])\.?\s*m\.?$/i, (_, x: string) => x.toLowerCase())}</span>
-				</span>
-				<span class="pp-r2">
-					<PeopleGrid surveyors={[people.surveyor]} planters={people.planters} words={{ surveyor: m.ofmap_ui_surveyor(), planter: m.ofmap_ui_planter() }} />
-					<!-- Its survey's two percents, as the survey's own pill wears them. -->
-					<span class="pp-pcts">
-						{#if people.density != null}{@render pct("density", percent(people.density), m.ofmap_ui_density())}{/if}
-						{#if people.quality != null}{@render pct("quality", percent(people.quality), m.ofmap_ui_quality())}{/if}
-					</span>
-				</span>
-			</NestPill>
+				{@const age = ago(new Date(people.at).toISOString())}
+				<NestPill>
+					{#snippet glyph()}<img class="pp-role-art" src={contactGold} alt="" />{/snippet}
+					<span class="pp-who" data-role="surveyor"><span class="pp-role">{m.ofmap_ui_surveyor()}</span><IdentityPill who={people.surveyor} /></span>
+					{#snippet values()}<span class="nest-time">{age}</span>{/snippet}
+				</NestPill>
 			{/if}
 			{#if !deckUp}
 				<NestGroup>
@@ -301,9 +303,30 @@ async function deleteHere() {
 						ongo={plotKey ? () => ports.ui.openInbox(`plot:${plotKey}`) : undefined}
 						goLabel={m.ofmap_ui_plot_open_aria()}>
 						{@render counts(planted, spots, words)}
-						{#snippet values()}{@render delta(short, excess, words)}{/snippet}
-						{#snippet corner()}{#if people}<span class="nest-time">{ago(new Date(people.at).toISOString())}</span>{/if}{/snippet}
+						{#snippet values()}
+							{@render delta(short, excess, words)}
+							{#if people && (people.density != null || people.quality != null)}
+								<span class="pp-pcts">
+									{#if people.density != null}{@render pct("density", percent(people.density), m.ofmap_ui_density())}{/if}
+									{#if people.quality != null}{@render pct("quality", percent(people.quality), m.ofmap_ui_quality())}{/if}
+								</span>
+							{/if}
+						{/snippet}
 					</NestPill>
+					{#if people}
+						{@const all = [...new Map(people.planters.map((w) => [w.key ?? w.label, w])).values()]}
+						{@const many = all.length > SHOWN}
+						<NestPill open={many ? plantersOpen : undefined} ontoggle={many ? () => (plantersOpen = !plantersOpen) : undefined}>
+							{#snippet glyph()}<span class="pp-art"><img class="pp-role-art" src={shovelGold} alt="" />{#if all.length > 1}<span class="pp-badge" data-count>{all.length}</span>{/if}</span>{/snippet}
+							<span class="pp-who" data-role="planter">
+								<span class="pp-role">{all.length > 1 ? m.ofmap_ui_planters() : m.ofmap_ui_planter()}</span>
+								<span class="pp-names">
+									{#each many && !plantersOpen ? all.slice(0, SHOWN) : all as w (w.key ?? w.label)}<IdentityPill who={w} />{/each}
+									{#if many && !plantersOpen}<span class="pp-more" data-more>+{all.length - SHOWN}</span>{/if}
+								</span>
+							</span>
+						</NestPill>
+					{/if}
 					{#if unfolded && faultGroups.length}
 						<div class="pp-faults">
 							<NestGroup>
@@ -384,47 +407,68 @@ async function deleteHere() {
 		width: auto;
 		height: 20px;
 	}
-	.pp-r2 {
-		--people-icon: 20px;
-		--people-word: 15px;
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 10px;
+	/* Host of the pin's status dots, which anchor to it. */
+	.pp-plate {
+		position: relative;
+		flex: none;
+		--plate: 24px;
 	}
-	/* One over the other, the same width, each on a role's line. */
+	.pp-plate :global(.q704-dots) {
+		left: 0;
+		margin: 0 0 -6px -6px;
+	}
+	/* One over the other, the same width. */
 	.pp-pcts {
 		flex: none;
 		display: grid;
 		gap: 3px;
 		text-align: center;
 	}
-	.pp-r1 {
-		display: flex;
-		align-items: flex-start;
-		justify-content: space-between;
-		gap: 10px;
+	.pp-role-art {
+		width: auto;
+		height: 24px;
 	}
-	.pp-id {
+	.pp-who {
 		display: flex;
 		align-items: center;
 		gap: 8px;
 		min-width: 0;
-		--plate: 28px;
 	}
-	.pp-survey {
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-		font-family: var(--rt-font-display);
-		font-size: 15px;
-		letter-spacing: var(--rt-ls-display);
-		color: var(--rt-yellow);
-	}
-	.pp-when {
+	.pp-role {
 		flex: none;
-		text-align: right;
-		line-height: 1.4;
+		font-size: 15px;
+		text-transform: lowercase;
+		color: var(--rust);
+	}
+	.pp-names {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 3px 5px;
+		min-width: 0;
+	}
+	.pp-more {
+		padding: 1px 8px;
+		border: 1.5px solid var(--rust);
+		border-radius: 999px;
+		color: var(--rust);
+	}
+	.pp-art {
+		position: relative;
+		display: inline-flex;
+	}
+	.pp-badge {
+		position: absolute;
+		top: -7px;
+		right: -10px;
+		min-width: 18px;
+		padding: 0 4px;
+		border-radius: 999px;
+		background: var(--rust);
+		color: #1a1a1a;
+		font-size: 11px;
+		font-weight: 800;
+		line-height: 18px;
+		text-align: center;
 	}
 	.pp-sect {
 		font-family: var(--rt-font-display), sans-serif;

@@ -113,6 +113,7 @@
 	"ofmap_ui_quality": "quality",
 	"ofmap_ui_surveyor": "surveyor",
 	"ofmap_ui_planter": "planter",
+	"ofmap_ui_planters": "planters",
 	"ofmap_ui_location_code": "location code",
 	"ofmap_ui_fault_no": "fault {no}",
 	"ofmap_ui_planted": "planted",
