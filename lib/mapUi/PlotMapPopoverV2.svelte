@@ -252,7 +252,7 @@ async function deleteHere() {
 </script>
 
 {#if q704}
-<MapPopoverShell {bbox} {containerWidth} {containerHeight} isPoint={true} cardWidth={366} scrollLocked={focusing}>
+<MapPopoverShell {bbox} {containerWidth} {containerHeight} isPoint={true} cardWidth={366} fitContent={!deckUp} padding={18} scrollLocked={focusing}>
 	<div class="plot-pop">
 		<div class="rt-pop-hdr">
 			{#if mapNo}
@@ -377,14 +377,14 @@ async function deleteHere() {
 		position: relative;
 		display: flex;
 		flex-direction: column;
-		gap: 8px;
-		/* With the shell's 8px 5px, everything sits 12px in from the border, as board B draws it. */
-		padding: 4px 7px;
+		gap: 16px;
+		--nest-gap: 16px;
 		color: var(--rt-fg, #f3ead2);
 	}
 	/* Board B's sizes, kept to this card so the shared pills elsewhere stay as they are. */
 	.plot-pop :global(.rt-pop-hdr) {
 		gap: 6px;
+		margin-right: 0;
 	}
 	.plot-pop :global(.rt-pop-hdr .rt-icon-btn) {
 		width: 36px;

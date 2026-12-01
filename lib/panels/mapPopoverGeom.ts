@@ -11,6 +11,7 @@ export type PlaceInput = {
 	isPoint: boolean;
 	/** The card's width before the map's edges squeeze it. */
 	cardWidth: number;
+	contentWidth?: number;
 	/** Chrome reserves: app top bar / draw strip, and tab bar / shovel. */
 	topReserve: number;
 	/** The header's bottom edge: no part of the card ever sits above it. */
@@ -48,9 +49,10 @@ export const CARD_WIDTH = 340;
 const CARD_SHARE = 0.6;
 
 export function placePopover(input: PlaceInput): Placement {
-	const { bbox, containerWidth, containerHeight, isPoint, cardWidth, topReserve, topWall, bottomReserve, crow } = input;
+	const { bbox, containerWidth, containerHeight, isPoint, cardWidth, contentWidth, topReserve, topWall, bottomReserve, crow } = input;
 
-		let width = Math.max(MIN_WIDTH, Math.min(cardWidth, containerWidth - PAD * 2));
+	const maxWidth = Math.max(MIN_WIDTH, Math.min(cardWidth, containerWidth - PAD * 2));
+	let width = contentWidth === undefined ? maxWidth : Math.min(contentWidth, maxWidth);
 
 	const usableBottom = containerHeight - bottomReserve;
 	// An anchor panned under the header or the tab bar still gets a card wholly in view.
@@ -94,7 +96,7 @@ export function placePopover(input: PlaceInput): Placement {
 					left = shifted;
 				} else {
 					left = PAD;
-					width = Math.max(MIN_WIDTH, maxRight - PAD);
+					width = Math.min(width, Math.max(MIN_WIDTH, maxRight - PAD));
 				}
 			}
 		}

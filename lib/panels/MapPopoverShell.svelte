@@ -9,6 +9,8 @@ let {
 	containerHeight,
 	isPoint = false,
 	cardWidth = CARD_WIDTH,
+	fitContent = false,
+	padding,
 	scrollLocked = false,
 	children,
 }: {
@@ -17,6 +19,8 @@ let {
 	containerHeight: number;
 	isPoint?: boolean;
 	cardWidth?: number;
+	fitContent?: boolean;
+	padding?: number;
 	/** ⚠️ Must stay frozen during edit-spotlight or the focused row slides out from under the scrim. */
 	scrollLocked?: boolean;
 	children: Snippet;
@@ -25,6 +29,7 @@ let {
 const TOP_RESERVE = 150;
 const FLOOR_GAP = 8;
 
+let contentWidth = $state(0);
 let el = $state<HTMLDivElement | null>(null);
 
 // No map canvas (the v2preview page stages the shell alone) means no tab bar to clear.
@@ -48,25 +53,25 @@ function crowExclusion(): { left: number; top: number; bottom: number } | null {
 	return { left: (cr.left - hr.left) * s, top: (cr.top - hr.top) * s, bottom: (cr.bottom - hr.top) * s };
 }
 
-// ⚠️ NO ResizeObserver — measuring height to flip above/below loops forever unless width/top/max-height are proven independent of it.
-const geom = $derived(
-	placePopover({
-		bbox,
-		containerWidth,
-		containerHeight,
-		isPoint,
-		cardWidth,
-		topReserve: TOP_RESERVE,
-		topWall: readTopBarH() + FLOOR_GAP,
-		bottomReserve: floorReserve(),
-		crow: crowExclusion(),
-	}),
-);
+const placement = $derived({
+	bbox,
+	containerWidth,
+	containerHeight,
+	isPoint,
+	cardWidth,
+	topReserve: TOP_RESERVE,
+	topWall: readTopBarH() + FLOOR_GAP,
+	bottomReserve: floorReserve(),
+	crow: crowExclusion(),
+});
+// Cap the intrinsic width independently of the measured size so the card can grow again.
+const bounds = $derived(placePopover(placement));
+const geom = $derived(fitContent && contentWidth ? placePopover({ ...placement, contentWidth }) : bounds);
 // The card sits in a lane from the header to the floor, held at its anchor by a gap, and scrolls past geom.cardMax. A
 // shape's gap gives way, so a card taller than its side slides over the shape; a pin's never does, so it never covers the pin.
 const gap = $derived(geom.side === "below" ? geom.edge - geom.laneTop : geom.laneBottom - geom.edge);
 const laneStyle = $derived(
-	`left:${geom.left}px;top:${geom.laneTop}px;height:${geom.laneBottom - geom.laneTop}px;width:${geom.width}px;--fmp-max:${geom.cardMax}px`,
+	`left:${geom.left}px;top:${geom.laneTop}px;height:${geom.laneBottom - geom.laneTop}px;width:${bounds.width}px;--fmp-max:${geom.cardMax}px`,
 );
 const gapStyle = $derived(`flex:0 ${isPoint ? 0 : 1} ${gap}px`);
 
@@ -122,7 +127,15 @@ $effect(() => {
 {/if}
 <div class="rt-fmp-lane" class:rt-fmp-lane--above={geom.side === "above"} style={laneStyle}>
 	<div class="rt-fmp-gap" style={gapStyle}></div>
-	<div class="rt-fmp rt-popover-surface" class:rt-fmp--locked={scrollLocked} bind:this={el} role="dialog">
+	<div
+		class="rt-fmp rt-popover-surface"
+		class:rt-fmp--locked={scrollLocked}
+		class:rt-fmp--fit={fitContent}
+		style:padding={padding === undefined ? undefined : `${padding}px`}
+		bind:offsetWidth={contentWidth}
+		bind:this={el}
+		role="dialog"
+	>
 		{@render children()}
 	</div>
 </div>
@@ -171,6 +184,12 @@ $effect(() => {
 		/* The deck fits the width; a sideways scrollbar here is always a phantom. */
 		overflow-x: hidden;
 		-webkit-overflow-scrolling: touch;
+	}
+	.rt-fmp--fit {
+		align-self: flex-start;
+		box-sizing: border-box;
+		width: max-content;
+		max-width: 100%;
 	}
 	/* Every map popover's header row. The margin adds to the 5px side padding above so the last button sits as far from
 	   the card's edge as from its neighbour. */
