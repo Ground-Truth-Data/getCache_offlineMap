@@ -90,7 +90,7 @@ const planted = $derived(plot?.planted ?? 0);
 const spots = $derived(plot?.spots ?? 0);
 const excess = $derived(plot?.excess ?? 0);
 const short = $derived(Math.max(0, spots - planted));
-const percent = (n: number) => `${n.toLocaleString(getLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
+const percent = (n: number) => `${n.toLocaleString(getLocale(), { maximumFractionDigits: 0 })}%`;
 const words = $derived({ planted: m.ofmap_ui_planted(), spots: m.ofmap_ui_spots(), missed: m.ofmap_ui_missed(), excess: m.ofmap_ui_excess() });
 
 let people = $state<MapQ704PlotPeople | null>(null);
@@ -252,7 +252,7 @@ async function deleteHere() {
 </script>
 
 {#if q704}
-<MapPopoverShell {bbox} {containerWidth} {containerHeight} isPoint={true} wide={true} scrollLocked={focusing}>
+<MapPopoverShell {bbox} {containerWidth} {containerHeight} isPoint={true} scrollLocked={focusing}>
 	<div class="plot-pop">
 		<div class="rt-pop-hdr">
 			{#if mapNo}
@@ -378,6 +378,8 @@ async function deleteHere() {
 		display: flex;
 		flex-direction: column;
 		gap: 8px;
+		/* With the shell's 8px 5px, the plate and every pill clear the border as board B draws them. */
+		padding: 6px 9px 4px;
 		color: var(--rt-fg, #f3ead2);
 	}
 
