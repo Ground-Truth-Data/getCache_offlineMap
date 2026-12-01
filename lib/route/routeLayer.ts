@@ -1,4 +1,4 @@
-/** Directions on either map: the blue line, its draggable waypoints and one status pill. Reads tiles through `readTile`; never fetches on its own. */
+/** Directions on either map: the blue line, its draggable waypoints and one status pill. Reads only the pack's tiles; never fetches. */
 
 import type * as maplibregl from "maplibre-gl";
 import { m } from "$parent/src/lib/paraglide/messages";
@@ -6,7 +6,7 @@ import { safeEaseTo, safeFitBounds } from "$gc/safeMap";
 import { formatLength } from "$gc/units.svelte";
 import { kmBetween, type LngLat } from "../shared/kmGeo";
 import { readStoredFix } from "../shared/liveFix";
-import { tileUrl } from "../worker/tilesHost";
+import { getTile } from "../../routes/offlinev10/store";
 import { markerCtor } from "../shared/rendererOf";
 import targetPinUrl from "./pin_search_target.webp";
 import routeSignUrl from "./routeSign.svg";
@@ -47,8 +47,6 @@ const TAP_PX = 6;
 const REVEAL_MS = 700;
 
 export interface RouteLayerOptions {
-	/** The pack's tile bytes for "z/x/y"; undefined when that tile is not on the phone. */
-	readonly readTile: (key: string) => Promise<ArrayBuffer | undefined>;
 	/** Where the drive starts: the last GPS fix. */
 	readonly origin: () => LngLat | null;
 	/** Calls back when a blob lands or goes; returns the unsubscribe. */
@@ -77,9 +75,9 @@ export function kmFromYou(at: Readonly<LngLat>): number | null {
 	return from ? kmBetween(from, at) : null;
 }
 
-/** The live map's pack; off the map, the network. */
-let readTile: (key: string) => Promise<ArrayBuffer | undefined> = networkTile;
-const pack = gapReader((key) => readTile(key));
+// Only what the phone holds: tiles come down when the planter pins an area, never for a road km.
+// A fresh browser asked the tiles Worker for a 2,500-tile square per pill (5M calls a day, Nov 2026).
+const pack = gapReader(getTile);
 const readAny = (key: string): Promise<ArrayBuffer | undefined> => {
 	if (!key.startsWith(HIGHWAY_KEY)) return pack.read(key);
 	const [z, x, y] = key.slice(HIGHWAY_KEY.length).split("/").map(Number);
@@ -157,16 +155,6 @@ export function routeFix(lng: number, lat: number): void {
 
 type Drag = { kind: "new"; leg: number } | { kind: "move"; stop: number };
 type Feature = GeoJSON.Feature<GeoJSON.Geometry, { role: string; stop?: number; hot?: boolean }>;
-
-/** The tiles Worker's bytes for "z/x/y" — the online map's reader for tiles the pack lacks. A 204 is an empty tile. */
-export async function networkTile(key: string): Promise<ArrayBuffer | undefined> {
-	const [z, x, y] = key.split("/").map(Number);
-	const url = tileUrl(z, x, y);
-	if (!url) return undefined;
-	const r = await fetch(url).catch(() => null);
-	if (!r?.ok) return undefined;
-	return r.status === 204 ? new ArrayBuffer(0) : r.arrayBuffer();
-}
 
 export function attachRouteLayer(map: maplibregl.Map, opts: RouteLayerOptions): RouteHandle {
 	let stops: LngLat[] = [];
@@ -688,7 +676,6 @@ export function attachRouteLayer(map: maplibregl.Map, opts: RouteLayerOptions): 
 		map.off("mouseleave", pressLayers, onLeave);
 		map.off("styledata", paint);
 		stayAwake(false);
-		readTile = networkTile;
 		unwatchPack();
 		solved.clear();
 		map.off("mousemove", onMove);
@@ -708,7 +695,6 @@ export function attachRouteLayer(map: maplibregl.Map, opts: RouteLayerOptions): 
 		map.once("idle", ripple);
 	};
 	live = handle;
-	readTile = opts.readTile;
 	solved.clear();
 	// A blob holding a tile the router went without: solve again on its real roads, quietly.
 	const unwatchPack = opts.packChanged(async () => {

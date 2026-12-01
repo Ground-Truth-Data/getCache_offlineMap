@@ -6,7 +6,7 @@ import { distance } from "$gc/units.svelte";
 import type { LngLat } from "../shared/kmGeo";
 import type { RouteResult } from "./roadGraph";
 import type { ToWorker } from "./routeWorker";
-import { attachRouteLayer, directionsTo, kmFromYou, networkTile, type RouteHandle, roadKm, searchTarget } from "./routeLayer";
+import { attachRouteLayer, directionsTo, kmFromYou, type RouteHandle, roadKm, searchTarget } from "./routeLayer";
 
 const pinned = vi.hoisted(() => ({ at: null as unknown, el: null as HTMLElement | null }));
 vi.mock("../shared/rendererOf", () => ({
@@ -28,6 +28,7 @@ vi.mock("../shared/rendererOf", () => ({
 		},
 }));
 vi.mock("../worker/tilesHost", () => ({ tileUrl: (z: number, x: number, y: number) => `https://tiles.test/${z}/${x}/${y}.pbf` }));
+vi.mock("../../routes/offlinev10/store", () => ({ getTile: async () => undefined }));
 
 // ~4.3 km due east along one road, a vertex every ~360 m.
 const A: LngLat = [-119.28, 50.25];
@@ -40,11 +41,14 @@ const straight = (stops: LngLat[]): RouteResult => {
 
 const asked: LngLat[][] = [];
 let answer: (stops: LngLat[]) => RouteResult = straight;
+/** When set, every route first asks the page for this tile, as the real worker does for its z13 square. */
+let tileAsk: string | null = null;
 class FakeWorker {
 	onmessage: ((e: { data: unknown }) => void) | null = null;
 	onerror: unknown = null;
 	postMessage(m: ToWorker) {
 		if (m.kind !== "route") return;
+		if (tileAsk) this.onmessage?.({ data: { kind: "tile", ask: 1, key: tileAsk } });
 		asked.push(m.stops);
 		const result = answer(m.stops);
 		queueMicrotask(() => this.onmessage?.({ data: { kind: "done", job: m.job, result } }));
@@ -57,7 +61,7 @@ let d: ReturnType<typeof mapDouble>;
 let h: RouteHandle | null = null;
 let fix: LngLat | null;
 const attach = () => {
-	h = attachRouteLayer(d.map, { readTile: async () => undefined, origin: () => fix, packChanged: () => () => {} });
+	h = attachRouteLayer(d.map, { origin: () => fix, packChanged: () => () => {} });
 	return h;
 };
 const pill = () => d.container.querySelector<HTMLElement>(".rt-route-pill")!;
@@ -258,17 +262,19 @@ describe("roadKm", () => {
 	});
 });
 
-describe("networkTile", () => {
-	it("reads a 204 as an empty tile and any failure as no tile", async () => {
-		const fetch = vi.fn();
+// Tiles come down only when the planter pins an area: a road km never fetches one, on or off the map.
+describe("a road km reads only the phone", () => {
+	it("a GPS fix and no pack: the router's tile asks make no request", async () => {
+		const fetch = vi.fn(async () => new Response(null, { status: 204 }));
 		vi.stubGlobal("fetch", fetch);
-		fetch.mockResolvedValueOnce(new Response(null, { status: 204 }));
-		expect((await networkTile("13/1/2"))?.byteLength).toBe(0);
-		expect(fetch).toHaveBeenCalledWith("https://tiles.test/13/1/2.pbf");
-		fetch.mockResolvedValueOnce(new Response("x", { status: 404 }));
-		expect(await networkTile("13/1/2")).toBeUndefined();
-		fetch.mockRejectedValueOnce(new TypeError("offline"));
-		expect(await networkTile("13/1/2")).toBeUndefined();
+		tileAsk = "13/1300/2800";
+		localStorage.setItem("rt-last-fix", JSON.stringify({ lng: A[0], lat: A[1], ts: Date.now() }));
+		await roadKm([-76.18, 45.05]);
+		attach();
+		await roadKm([-75.7, 45.4]);
+		await flush();
+		tileAsk = null;
+		expect(fetch).not.toHaveBeenCalled();
 		vi.unstubAllGlobals();
 		vi.stubGlobal("Worker", FakeWorker);
 	});
