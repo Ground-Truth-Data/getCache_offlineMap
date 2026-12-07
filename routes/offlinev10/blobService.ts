@@ -260,6 +260,17 @@ export async function removeStaleAreas(now = Date.now()): Promise<Region[]> {
 let stop: (() => void) | null = null;
 let host: HostPorts | null = null;
 
+/** A phone holding no area yet (new device, fresh install) fetches this many blocks, the most recently touched first. */
+export const FIRST_LOAD_BLOCKS = 10;
+
+/** Chris, 7 Dec 2026: never every old block; on first load the most recent ones, so the field opens offline. */
+export function firstLoadBlocks(places: readonly HostPlace[]): HostPlace[] {
+	return places
+		.filter((p) => p.kind === "block" && p.touchedAt)
+		.sort((a, b) => b.touchedAt!.localeCompare(a.touchedAt!))
+		.slice(0, FIRST_LOAD_BLOCKS);
+}
+
 /** The blobs a photo may bake for: a piece the host lists now, under the photo cap. Null until the host has read its maps. */
 export function photoIds(): Set<string> | null {
 	if (!host?.ready()) return null;
@@ -268,8 +279,9 @@ export function photoIds(): Set<string> | null {
 	return ids;
 }
 
-/** A place the planter makes earns a blob at each anchor; only a piece's also bakes a photo. A sign-in, restore or
- * import that fills the list downloads nothing (Chris, 1 Dec 2026: 5M tile calls a day). */
+/** A place the planter makes, or a block the planter opens, earns a blob at each anchor; only a piece's also bakes a
+ * photo. A sign-in, restore or import that fills the list downloads nothing (Chris, 1 Dec 2026: 5M tile calls a day),
+ * except a phone with no area yet, which fetches its FIRST_LOAD_BLOCKS most recent blocks once. */
 export function startBlobService(ports: HostPorts): () => void {
 	if (stop)
 		return () => {
@@ -282,11 +294,16 @@ export function startBlobService(ports: HostPorts): () => void {
 	// before its refill reads empty, and judging disk against that deleted every saved area (10 Nov). An area whose pin
 	// went while the app was shut is left to the LRU and the stale sweep.
 	let seen: Set<string> | null = null;
+	let firstLoad = true;
 	const ids = (): Set<string> | null =>
 		ports.ready() ? new Set(ports.places().flatMap((p) => p.anchors.map(([lng, lat]) => regionId(lng, lat)))) : null;
-	const offPlaced = ports.placed((p) => {
+	const keep = (p: HostPlace): void => {
 		pinnedHere.push(p);
 		queuePlace(p);
+	};
+	const offPlaced = ports.placed(keep);
+	const offOpened = ports.opened((p) => {
+		if (p.kind === "block") keep(p);
 	});
 	const off = ports.onPlacesChanged(() => {
 		const now = ids();
@@ -297,6 +314,12 @@ export function startBlobService(ports: HostPorts): () => void {
 		// Only a place change deletes; a reconnect never does.
 		const before = seen;
 		seen = now;
+		// A fresh file reads empty before its refill, so the first list that holds a block decides, once.
+		const recent = firstLoad ? firstLoadBlocks(ports.places()) : [];
+		if (recent.length) {
+			firstLoad = false;
+			void listRegions().then((held) => held.length || recent.forEach(keep));
+		}
 		for (const id of before ?? []) if (!now.has(id)) void removeBlob(id);
 	});
 	resume = () => pinnedHere.forEach(queuePlace);
@@ -304,6 +327,7 @@ export function startBlobService(ports: HostPorts): () => void {
 	stop = () => {
 		off();
 		offPlaced();
+		offOpened();
 		pinnedHere.length = 0;
 		window.removeEventListener("online", unpark);
 		clearTimeout(parked);

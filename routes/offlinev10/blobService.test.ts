@@ -84,6 +84,7 @@ function fakePorts(
 ) {
 	let cb: (() => void) | null = null;
 	let made: ((p: HostPlace) => void) | null = null;
+	let open: ((p: HostPlace) => void) | null = null;
 	const ports = {
 		places,
 		ready: () => true,
@@ -100,8 +101,14 @@ function fakePorts(
 				made = null;
 			};
 		},
+		opened: (fn: (p: HostPlace) => void) => {
+			open = fn;
+			return () => {
+				open = null;
+			};
+		},
 	} as unknown as HostPorts;
-	return { ports, changed: () => cb?.(), listening: () => cb !== null, pin: (p: HostPlace) => made?.(p) };
+	return { ports, changed: () => cb?.(), listening: () => cb !== null, pin: (p: HostPlace) => made?.(p), open: (p: HostPlace) => open?.(p) };
 }
 
 beforeEach(async () => {
@@ -114,6 +121,61 @@ beforeEach(async () => {
 	downloads.length = 0;
 	photosDropped.length = 0;
 	release = null;
+});
+
+/** Lets every queued download land, one at a time. */
+async function drainAll(): Promise<void> {
+	for (let i = 0; i < 40 && blobBusy(); i++) {
+		release?.();
+		await tick();
+	}
+}
+
+describe("a new device's offline tiles", () => {
+	// Twelve blocks touched a day apart, block 0 the oldest, plus a pin that never counts.
+	const at = (i: number): [number, number] => [-120 + i * 0.5, 50];
+	const blocks: HostPlace[] = Array.from({ length: 12 }, (_, i) => ({
+		kind: "block",
+		anchors: [at(i)],
+		touchedAt: new Date(Date.UTC(2026, 10, 1 + i)).toISOString(),
+	}));
+	const pin: HostPlace = { kind: "pin", anchors: [[-100, 40]], touchedAt: "2026-12-31T00:00:00.000Z" };
+
+	it("first load fetches the 10 most recently touched blocks, newest first, and never every old block", async () => {
+		const { ports, changed } = fakePorts(() => [pin, ...blocks]);
+		const stop = startBlobService(ports);
+		await tick();
+		await drainAll();
+		expect(downloads).toEqual([11, 10, 9, 8, 7, 6, 5, 4, 3, 2].map(at));
+		changed();
+		await drainAll();
+		expect(downloads, "a later list change fetches nothing more").toHaveLength(10);
+		stop();
+	});
+
+	it("a phone that already holds an area fetches nothing on load", async () => {
+		disk.push({ id: "held", lng: 0, lat: 0, range: regionRange(0, 0), at: 1, tiles: 1, fetched: 1, bytes: 1, ms: 1 });
+		const { ports } = fakePorts(() => blocks);
+		const stop = startBlobService(ports);
+		await tick();
+		await drainAll();
+		expect(downloads).toEqual([]);
+		stop();
+	});
+
+	it("opening a block downloads and keeps its area; opening a pin downloads nothing", async () => {
+		disk.push({ id: "held", lng: 0, lat: 0, range: regionRange(0, 0), at: 1, tiles: 1, fetched: 1, bytes: 1, ms: 1 });
+		const { ports, open } = fakePorts(() => blocks);
+		const stop = startBlobService(ports);
+		await tick();
+		open(pin);
+		open(blocks[0]!);
+		await tick();
+		await drainAll();
+		expect(downloads).toEqual([at(0)]);
+		expect(disk.some((r) => r.lng === at(0)[0]), "kept on the phone").toBe(true);
+		stop();
+	});
 });
 
 describe("blob service", () => {
