@@ -4,6 +4,7 @@ import pdfMapsIcon from "../assets/pdf_maps_icon.webp";
 import backupIcon from "../assets/backup_icon.webp";
 import tracksIcon from "$gc/assets/tracks_goldV3.webp";
 import cacheIconUrl from "$gc/assets/cache_icon.webp";
+import cacheGoldUrl from "$gc/assets/cache_pin_gold.webp";
 import bagsBlackUrl from "$gc/assets/bags_icon_black.webp";
 import bagsGoldUrl from "$gc/assets/bags_icon_gold.webp";
 import boxGoldUrl from "$gc/assets/treeBox_gold.webp";
@@ -83,6 +84,7 @@ export type IconName =
     | "project"
     | "box"
     | "cacheGroup"
+    | "cacheGold"
     | "tally"
     | "poly"
     | "polyRust"
@@ -164,6 +166,8 @@ export const ICONS: readonly IconRow[] = [
     { name: "project", path: `${DIR}/project_icon_sm.webp` },
     { name: "box", path: boxGoldUrl },
     { name: "cacheGroup", path: cacheIconUrl },
+    // The gold Cache icon for filter rows, beside the other gold icons; not a droppable map pin.
+    { name: "cacheGold", path: cacheGoldUrl },
     { name: "tally", path: bagsGoldUrl },
     { name: "poly", path: `${DIR}/polyHeart_sm2.webp` },
     // The map's own polygon colour, for the inbox pill.
