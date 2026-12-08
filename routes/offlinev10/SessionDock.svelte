@@ -1,11 +1,10 @@
 <script lang="ts">
 /** Main-thread memory, freezes over 50 ms, the live download, the last blob's clock, and tile reads. */
 import { onMount } from "svelte";
-import { pieceTileKeys } from "../../lib/onPhone/satellite/satelliteImage";
 import { type Progress, resetWireStats, wireStats } from "./download";
 import { readCounts, resetReadCounts } from "./protocol";
 import { PHOTO_SPEC, type PhotoInfo } from "./satellite";
-import { getPhotoTiles, type Kept, type Region } from "./store";
+import type { Kept, Region } from "./store";
 import type { WorkerTarget } from "../../lib/worker/tilesHost";
 
 let {
@@ -29,25 +28,6 @@ let {
 } = $props();
 
 const lastPhoto = $derived(last?.photoKey ? photos[last.photoKey] : undefined);
-
-let thumb = $state<string | null>(null);
-$effect(() => {
-	const rings = last?.photoRings;
-	const p = lastPhoto;
-	if (!rings || !p) return;
-	const keys = pieceTileKeys(rings, p.zoom);
-	const key = keys[Math.floor(keys.length / 2)];
-	let url: string | null = null;
-	void getPhotoTiles([key], p.source).then((got) => {
-		const buf = got.get(key);
-		if (!buf?.byteLength) return;
-		url = URL.createObjectURL(new Blob([buf]));
-		thumb = url;
-	});
-	return () => {
-		if (url) URL.revokeObjectURL(url);
-	};
-});
 const withPhoto = (r: Region) => {
 	const p = r.photoKey ? photos[r.photoKey] : undefined;
 	return {
@@ -275,7 +255,6 @@ onMount(() => {
 		{:else if last}
 			<strong class="dim">idle</strong>
 			<span class="dim">· last blob {last.fetched} new of {last.tiles} · {last.newBytes == null ? "—" : mb(last.newBytes)} MB{#if lastPhoto}{` · photo ${Math.round(lastPhoto.bytes / 1024)} KB ${lastPhoto.source}`}{/if}</span>
-			{#if thumb}<img class="thumb" src={thumb} alt="last blob's satellite tile" data-blob-thumb />{/if}
 		{:else}
 			<strong class="dim">idle</strong>
 			<span class="dim">· no blob loaded yet</span>
@@ -309,13 +288,6 @@ onMount(() => {
 </div>
 
 <style>
-.thumb {
-	height: 64px;
-	width: auto;
-	object-fit: contain;
-	display: block;
-	margin-top: 4px;
-}
 .export {
 	margin-left: auto;
 	display: inline-flex;
