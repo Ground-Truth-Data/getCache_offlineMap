@@ -59,17 +59,14 @@ const placement = $derived({
 	containerWidth,
 	containerHeight,
 	isPoint,
-	cardWidth,
+	// Placed at its drawn (zoomed) width: squeezed at full size first, it lost width it could keep by sliding off the crow.
+	cardWidth: cardWidth * scale,
 	topReserve: TOP_RESERVE,
 	topWall: readTopBarH() + FLOOR_GAP,
 	bottomReserve: floorReserve(),
 	crow: crowExclusion(),
 });
-const unscaledBounds = $derived(placePopover(placement));
-const bounds = $derived(scale === 1 ? unscaledBounds : placePopover({
-	...placement,
-	contentWidth: unscaledBounds.width * scale,
-}));
+const bounds = $derived(placePopover(placement));
 // offsetWidth is measured inside the zoomed card; placement uses the map's units.
 const geom = $derived(fitContent && contentWidth ? placePopover({
 	...placement,
