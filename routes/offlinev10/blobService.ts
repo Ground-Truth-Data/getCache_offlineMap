@@ -268,8 +268,8 @@ export function photoIds(): Set<string> | null {
 	return ids;
 }
 
-/** A place the planter makes earns a blob at each anchor; only a piece's also bakes a photo. A sign-in, restore or
- * import that fills the list downloads nothing (Chris, 1 Dec 2026: 5M tile calls a day). */
+/** A place the planter makes, and each place the host keeps, earns a blob at each anchor; only a piece's also bakes a
+ * photo. The rest of the list downloads nothing (Chris, 1 Dec 2026: 5M tile calls a day). */
 export function startBlobService(ports: HostPorts): () => void {
 	if (stop)
 		return () => {
@@ -288,10 +288,18 @@ export function startBlobService(ports: HostPorts): () => void {
 		pinnedHere.push(p);
 		queuePlace(p);
 	});
+	// Asked again only when the kept spots change: every list change would otherwise read the store once per anchor.
+	let keptIds = "";
 	const off = ports.onPlacesChanged(() => {
 		const now = ids();
 		if (!now) return;
 		emit({ kind: "pins" });
+		const kept = ports.kept();
+		const keys = kept.flatMap((p) => p.anchors.map(([lng, lat]) => regionId(lng, lat))).join();
+		if (keys !== keptIds) {
+			keptIds = keys;
+			kept.forEach(queuePlace);
+		}
 		// The map's first look can land before the pins load, and an import lands under a still camera.
 		if (shown) void look(shown);
 		// Only a place change deletes; a reconnect never does.
@@ -299,7 +307,7 @@ export function startBlobService(ports: HostPorts): () => void {
 		seen = now;
 		for (const id of before ?? []) if (!now.has(id)) void removeBlob(id);
 	});
-	resume = () => pinnedHere.forEach(queuePlace);
+	resume = () => [...pinnedHere, ...ports.kept()].forEach(queuePlace);
 	window.addEventListener("online", unpark);
 	stop = () => {
 		off();

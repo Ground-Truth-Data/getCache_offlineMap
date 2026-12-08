@@ -190,6 +190,7 @@ describe("a removed area's row leaves with its pin", () => {
 				return () => undefined;
 			},
 			placed: () => () => undefined,
+			kept: () => [],
 		} as unknown as HostPorts;
 		const stop = startBlobService(ports);
 		pins.length = 0;
@@ -221,6 +222,7 @@ describe("an area lives and dies with its pin", () => {
 				return () => undefined;
 			},
 			placed: () => () => undefined,
+			kept: () => [],
 		} as unknown as HostPorts;
 		const stop = startBlobService(ports);
 		try {
@@ -307,6 +309,7 @@ describe("offline areas are an LRU cache of the 16 MB test budget", { timeout: 3
 			ready: () => true,
 			onPlacesChanged: (fn: () => void) => (fn(), () => undefined),
 			placed: (fn) => (dropped.forEach((a) => fn(piece(a))), () => undefined),
+			kept: () => [],
 		};
 	}
 

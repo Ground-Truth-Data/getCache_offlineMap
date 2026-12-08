@@ -81,11 +81,13 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
 
 function fakePorts(
 	places: () => HostPorts["places"] extends () => infer P ? P : never,
+	kept: () => HostPlace[] = () => [],
 ) {
 	let cb: (() => void) | null = null;
 	let made: ((p: HostPlace) => void) | null = null;
 	const ports = {
 		places,
+		kept,
 		ready: () => true,
 		onPlacesChanged: (fn: () => void) => {
 			cb = fn;
@@ -132,6 +134,24 @@ describe("blob service", () => {
 		expect(downloads).toEqual([SPOKANE]);
 		release?.();
 		await tick();
+		stop();
+	});
+
+	// TODO 36 (Chris, 7 Dec): the open map's blocks and the last maps used come down on their own, once each.
+	it("the places the host keeps come down once each; the rest of the list does not", async () => {
+		const block: HostPlace = { kind: "block", anchors: [SPOKANE], rings: [[RING]] };
+		const { ports, changed } = fakePorts(() => [{ kind: "pin", anchors: [PENTICTON] }, block], () => [block]);
+		const stop = startBlobService(ports);
+		await tick();
+		await tick();
+		expect(downloads).toEqual([SPOKANE]);
+		release?.();
+		await tick();
+		await tick();
+		changed();
+		await tick();
+		await tick();
+		expect(downloads, "a blob on the phone is never fetched again").toEqual([SPOKANE]);
 		stop();
 	});
 
