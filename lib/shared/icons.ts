@@ -4,7 +4,8 @@ import pdfMapsIcon from "../assets/pdf_maps_icon.webp";
 import backupIcon from "../assets/backup_icon.webp";
 import tracksIcon from "$gc/assets/tracks_goldV3.webp";
 import cacheIconUrl from "$gc/assets/cache_icon.webp";
-import cacheGoldUrl from "$gc/assets/cache_pin_gold.webp";
+import defaultPinUrl from "$gc/assets/pin-gold.webp";
+import cacheGoldUrl from "$gc/assets/cache-gold.webp";
 import bagsBlackUrl from "$gc/assets/bags_icon_black.webp";
 import bagsGoldUrl from "$gc/assets/bags_icon_gold.webp";
 import boxGoldUrl from "$gc/assets/treeBox_gold.webp";
@@ -113,7 +114,7 @@ export type PinRow = IconRow & { name: PinKey; pin: "glyph" | "cachePin" };
 
 export const ICONS: readonly IconRow[] = [
     // Row order = display order; each section's first row is what a fresh drop wears.
-    { name: "pin", pin: "glyph", path: pinLibraryUrl("pin_default_sm.webp") },
+    { name: "pin", pin: "glyph", path: defaultPinUrl },
     { name: "truck", pin: "glyph", path: pinLibraryUrl("pin_truck_sm.webp") },
     { name: "atv", pin: "glyph", path: pinLibraryUrl("pin_atv_sm.webp") },
     { name: "bear", pin: "glyph", path: pinLibraryUrl("pin_bear_sm.webp") },
