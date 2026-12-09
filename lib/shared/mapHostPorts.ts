@@ -104,6 +104,8 @@ export interface MapUiPorts {
 	Icon: Component<IconProps>;
 	MaskedIcon: Component<Record<string, unknown>>;
 	EmojiPin: Component<Record<string, unknown>>;
+	/** Mounts the host's cache, pin, or plot artwork into a marker and returns its cleanup. */
+	mountMarkerArt?(target: HTMLElement, icon: string): (() => void) | undefined;
 	SharePicker: Component<Record<string, unknown>>;
 	/** The feature editor body; host-owned because it edits the host's store. */
 	FeatureDetail: Component<Record<string, unknown>>;
