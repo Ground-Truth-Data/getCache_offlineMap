@@ -12,7 +12,9 @@ let {
 	fitContent = false,
 	padding,
 	scrollLocked = false,
-	header,
+	art,
+	actions,
+	title,
 	footer,
 	children,
 }: {
@@ -25,8 +27,12 @@ let {
 	padding?: number;
 	/** ⚠️ Must stay frozen during edit-spotlight or the focused row slides out from under the scrim. */
 	scrollLocked?: boolean;
-	/** Held at the top while the rest scrolls: the thing's own pill and its buttons. */
-	header?: Snippet;
+	/** The thing's own art, top left: an image, or an emoji pin's character. */
+	art?: { src: string } | { emoji: string };
+	/** Its buttons, top right. */
+	actions?: Snippet;
+	/** Its name, under the art; what scrolls below hangs under it. */
+	title?: Snippet;
 	/** Held at the bottom while the rest scrolls. */
 	footer?: Snippet;
 	children: Snippet;
@@ -144,14 +150,18 @@ $effect(() => {
 		class="rt-fmp rt-popover-surface"
 		class:rt-fmp--locked={scrollLocked}
 		class:rt-fmp--fit={fitContent}
-		class:rt-fmp--framed={!!(header || footer)}
+		class:rt-fmp--framed={!!title}
 		style:padding={padding === undefined ? undefined : `${padding}px`}
 		bind:offsetWidth={contentWidth}
 		bind:this={el}
 		role="dialog"
 	>
-		{#if header || footer}
-			{#if header}<div class="rt-pop-hdr rt-fmp-hdr">{@render header()}</div>{/if}
+		{#if title}
+			<div class="rt-pop-hdr rt-fmp-hdr">
+				{#if art && "src" in art}<img class="rt-fmp-art" src={art.src} alt="" />{:else if art}<span class="rt-fmp-art">{art.emoji}</span>{/if}
+				<span class="rt-fmp-acts">{@render actions?.()}</span>
+			</div>
+			{@render title()}
 			<div class="rt-fmp-body">{@render children()}</div>
 			{#if footer}<div class="rt-fmp-foot">{@render footer()}</div>{/if}
 		{:else}
@@ -233,6 +243,18 @@ $effect(() => {
 	.rt-fmp-hdr,
 	.rt-fmp-foot {
 		flex: none;
+	}
+	.rt-fmp-art {
+		height: 36px;
+		width: auto;
+		object-fit: contain;
+		font-size: 28px;
+		line-height: 36px;
+	}
+	.rt-fmp-acts {
+		display: flex;
+		gap: var(--rt-space-2);
+		margin-left: auto;
 	}
 	.rt-fmp-body {
 		flex: 1 1 auto;
