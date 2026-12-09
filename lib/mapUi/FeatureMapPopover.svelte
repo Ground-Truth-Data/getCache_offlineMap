@@ -1,64 +1,45 @@
-<!-- FeatureMapPopover — absolute-positioned popover that floats over the Mapbox container near a selected feature. Owns positioning + the popover surface; defers all content to FeatureDetail. -->
+<!-- FeatureMapPopover — the card over a selected feature: the host's FeatureDetail, which draws itself inside
+  MapPopoverShell, handed where to sit and the route pill. -->
 <script lang="ts">
 import type { Feature } from "geojson";
-import MapPopoverShell from "../panels/MapPopoverShell.svelte";
-import type { BlockPick, MapHostPorts, MapShareFormat } from "../shared/mapHostPorts";
+import type { MapHostPorts } from "../shared/mapHostPorts";
 import { canRoute, directionsTo } from "../route/routeLayer";
 import RouteGo from "../route/RouteGo.svelte";
 
 let {
     ports,
-    map,
     feature,
     bbox,
     containerWidth,
     containerHeight,
-    onShare,
-    onSave,
+    onEdit,
     onChangeIcon,
-    onContacts,
-    onBlock,
-    cornerEditing = false,
-    onEditCorners,
     onDirections,
 }: {
     ports: MapHostPorts;
-    /** The map this floats over, handed to the host so it can capture it. */
-    map?: unknown;
     feature: Feature;
     bbox: { minX: number; minY: number; maxX: number; maxY: number };
     containerWidth: number;
     containerHeight: number;
-    onShare: (format: MapShareFormat) => void;
-    onSave: (name: string, featureDesc: string, featureDataJson: string) => void;
+    /** A child pill's edit, written through the map's own store so the map redraws it. */
+    onEdit: (patch: Record<string, unknown>) => void;
     onChangeIcon?: (key: string) => void;
-    onContacts?: (keys: string[]) => void;
-    onBlock?: (pick: BlockPick) => void;
-    /** True while this feature's corners are in drag mode on the map. */
-    cornerEditing?: boolean;
-    onEditCorners?: (on: boolean) => void;
     /** After Directions starts — the host closes the popover so the route shows. */
     onDirections?: () => void;
 } = $props();
 
-const isPoint = $derived(feature.geometry?.type === "Point");
 const pinAt = $derived(feature.geometry?.type === "Point" ? (feature.geometry.coordinates as [number, number]) : null);
 </script>
 
-<MapPopoverShell {bbox} {containerWidth} {containerHeight} {isPoint}>
-    <ports.ui.FeatureDetail
-        {map}
-        {feature}
-        {onShare}
-        {onSave}
-        {onChangeIcon}
-        {onContacts}
-        {onBlock}
-        {cornerEditing}
-        {onEditCorners}
-        trail={pinAt && canRoute() ? routePill : undefined}
-    />
-</MapPopoverShell>
+<ports.ui.FeatureDetail
+    {feature}
+    {bbox}
+    {containerWidth}
+    {containerHeight}
+    {onEdit}
+    {onChangeIcon}
+    trail={pinAt && canRoute() ? routePill : undefined}
+/>
 
 {#snippet routePill()}
     {#if pinAt}

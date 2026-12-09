@@ -12,6 +12,8 @@ let {
 	fitContent = false,
 	padding,
 	scrollLocked = false,
+	header,
+	footer,
 	children,
 }: {
 	bbox: { minX: number; minY: number; maxX: number; maxY: number };
@@ -23,6 +25,10 @@ let {
 	padding?: number;
 	/** ⚠️ Must stay frozen during edit-spotlight or the focused row slides out from under the scrim. */
 	scrollLocked?: boolean;
+	/** Held at the top while the rest scrolls: the thing's own pill and its buttons. */
+	header?: Snippet;
+	/** Held at the bottom while the rest scrolls. */
+	footer?: Snippet;
 	children: Snippet;
 } = $props();
 
@@ -138,12 +144,19 @@ $effect(() => {
 		class="rt-fmp rt-popover-surface"
 		class:rt-fmp--locked={scrollLocked}
 		class:rt-fmp--fit={fitContent}
+		class:rt-fmp--framed={!!(header || footer)}
 		style:padding={padding === undefined ? undefined : `${padding}px`}
 		bind:offsetWidth={contentWidth}
 		bind:this={el}
 		role="dialog"
 	>
-		{@render children()}
+		{#if header || footer}
+			{#if header}<div class="rt-pop-hdr rt-fmp-hdr">{@render header()}</div>{/if}
+			<div class="rt-fmp-body">{@render children()}</div>
+			{#if footer}<div class="rt-fmp-foot">{@render footer()}</div>{/if}
+		{:else}
+			{@render children()}
+		{/if}
 	</div>
 </div>
 
@@ -210,6 +223,27 @@ $effect(() => {
 		gap: var(--rt-space-2);
 		margin-right: calc(var(--rt-space-2) - 5px);
 	}
+	/* Framed: only the middle scrolls, between the header and the footer. */
+	.rt-fmp--framed {
+		display: flex;
+		flex-direction: column;
+		gap: var(--rt-space-2);
+		overflow: hidden;
+	}
+	.rt-fmp-hdr,
+	.rt-fmp-foot {
+		flex: none;
+	}
+	.rt-fmp-body {
+		flex: 1 1 auto;
+		min-height: 0;
+		display: flex;
+		flex-direction: column;
+		gap: var(--rt-space-2);
+		overflow-y: auto;
+		overflow-x: hidden;
+		overscroll-behavior: contain;
+	}
 	.rt-fmp--locked {
 		/* BOTH axes: overflow-y:hidden alone promotes overflow-x to auto — a phantom sideways scrollbar. */
 		overflow: hidden;
@@ -226,7 +260,8 @@ $effect(() => {
 	}
 
 	/* The focused description expands and must float over the map, unclipped. */
-	.rt-fmp:has(:global(.rt-fd__desc:focus)) {
+	.rt-fmp:has(:global(.rt-fd__desc:focus)),
+	.rt-fmp:has(:global(.rt-fd__desc:focus)) .rt-fmp-body {
 		overflow: visible;
 	}
 </style>
