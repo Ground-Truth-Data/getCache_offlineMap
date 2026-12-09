@@ -137,7 +137,7 @@ describe("blob service", () => {
 		stop();
 	});
 
-	// TODO 36 (Chris, 7 Dec): the open map's blocks and the last maps used come down on their own, once each.
+	// The open map's blocks and the last maps used come down on their own, once each.
 	it("the places the host keeps come down once each; the rest of the list does not", async () => {
 		const block: HostPlace = { kind: "block", anchors: [SPOKANE], rings: [[RING]] };
 		const { ports, changed } = fakePorts(() => [{ kind: "pin", anchors: [PENTICTON] }, block], () => [block]);
