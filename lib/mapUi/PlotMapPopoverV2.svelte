@@ -13,7 +13,7 @@ import shovelGold from "$gc/assets/shovel_gold.webp";
 import { iconSvg } from "$gc/iconPaths";
 import IdentityPill from "$gc/IdentityPill.svelte";
 import NestGroup from "$gc/NestGroup.svelte";
-import NestPill from "$gc/NestPill.svelte";
+import HollowPill from "$gc/Pill.svelte";
 import { counts, delta, pct } from "$gc/PlotMarks.svelte";
 import type {
 	MapHostPorts,
@@ -289,15 +289,15 @@ async function deleteHere() {
 			<!-- Only a surveyed plot has a pill here: its number alone did nothing (Chris, 28 Nov). -->
 			{#if people}
 				{@const age = ago(new Date(people.at).toISOString())}
-				<NestPill>
+				<HollowPill>
 					{#snippet glyph()}<img class="pp-role-art" src={contactGold} alt="" />{/snippet}
 					<span class="pp-who" data-role="surveyor"><span class="pp-role">{m.ofmap_ui_surveyor()}</span><IdentityPill who={people.surveyor} /></span>
 					{#snippet values()}<span class="nest-time">{age}</span>{/snippet}
-				</NestPill>
+				</HollowPill>
 			{/if}
 			{#if !deckUp}
 				<NestGroup>
-					<NestPill
+					<HollowPill
 						open={faultGroups.length ? unfolded : null}
 						ontoggle={faultGroups.length ? () => (unfolded = !unfolded) : undefined}
 						ongo={plotKey ? () => ports.ui.openInbox(`plot:${plotKey}`) : undefined}
@@ -312,11 +312,11 @@ async function deleteHere() {
 								</span>
 							{/if}
 						{/snippet}
-					</NestPill>
+					</HollowPill>
 					{#if people}
 						{@const all = [...new Map(people.planters.map((w) => [w.key ?? w.label, w])).values()]}
 						{@const many = all.length > SHOWN}
-						<NestPill open={many ? plantersOpen : undefined} ontoggle={many ? () => (plantersOpen = !plantersOpen) : undefined}>
+						<HollowPill open={many ? plantersOpen : undefined} ontoggle={many ? () => (plantersOpen = !plantersOpen) : undefined}>
 							{#snippet glyph()}<span class="pp-art"><img class="pp-role-art" src={shovelGold} alt="" />{#if all.length > 1}<span class="pp-badge" data-count>{all.length}</span>{/if}</span>{/snippet}
 							<span class="pp-who" data-role="planter">
 								<span class="pp-role">{all.length > 1 ? m.ofmap_ui_planters() : m.ofmap_ui_planter()}</span>
@@ -325,16 +325,16 @@ async function deleteHere() {
 									{#if many && !plantersOpen}<span class="pp-more" data-more>+{all.length - SHOWN}</span>{/if}
 								</span>
 							</span>
-						</NestPill>
+						</HollowPill>
 					{/if}
 					{#if unfolded && faultGroups.length}
 						<div class="pp-faults">
 							<NestGroup>
 								{#each faultGroups as [code, count], i (code)}
-									<NestPill small>
+									<HollowPill small>
 										{m.ofmap_ui_fault_no({ no: i + 1 })}
 										{#snippet values()}<span class="pp-fault" data-fault={code}><q704.FaultChip {code} {count} /><span class="nest-meta pp-fault-name">{q704.faultTitle(code)}</span></span>{/snippet}
-									</NestPill>
+									</HollowPill>
 								{/each}
 							</NestGroup>
 						</div>
@@ -395,18 +395,12 @@ async function deleteHere() {
 		width: 20px;
 		height: 20px;
 	}
-	.plot-pop :global(.np) {
-		min-height: 47px;
-	}
 	.plot-pop :global(.ng--top > .np + .ng) {
 		--ng-m: 14px;
 		--ng-p: 4.5px;
 	}
 	.plot-pop :global(.ng--top > .np + .ng::before) {
 		inset-block-start: calc(-1 * var(--nest-gap) - 3px);
-	}
-	.plot-pop :global(.np:has(.pp-pcts) .np-content) {
-		padding-block: 5px;
 	}
 	.plot-pop :global(.id-pill) {
 		height: 24px;
@@ -449,10 +443,6 @@ async function deleteHere() {
 	.plot-pop :global(.pm-pct-key) {
 		margin-right: 6px;
 		font-size: 12px;
-	}
-	.plot-pop :global(.np-go) {
-		width: 26px;
-		height: 26px;
 	}
 
 	.pp-deck {
