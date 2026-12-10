@@ -13,7 +13,7 @@ import shovelGold from "$gc/assets/shovel_gold.webp";
 import { iconSvg } from "$gc/iconPaths";
 import IdentityPill from "$gc/IdentityPill.svelte";
 import NestGroup from "$gc/NestGroup.svelte";
-import HollowPill from "$gc/HollowPill.svelte";
+import HollowPill from "$gc/Pill.svelte";
 import { counts, delta, pct } from "$gc/PlotMarks.svelte";
 import type {
 	MapHostPorts,
@@ -395,18 +395,12 @@ async function deleteHere() {
 		width: 20px;
 		height: 20px;
 	}
-	.plot-pop :global(.np) {
-		min-height: 47px;
-	}
 	.plot-pop :global(.ng--top > .np + .ng) {
 		--ng-m: 14px;
 		--ng-p: 4.5px;
 	}
 	.plot-pop :global(.ng--top > .np + .ng::before) {
 		inset-block-start: calc(-1 * var(--nest-gap) - 3px);
-	}
-	.plot-pop :global(.np:has(.pp-pcts) .np-content) {
-		padding-block: 5px;
 	}
 	.plot-pop :global(.id-pill) {
 		height: 24px;
@@ -449,10 +443,6 @@ async function deleteHere() {
 	.plot-pop :global(.pm-pct-key) {
 		margin-right: 6px;
 		font-size: 12px;
-	}
-	.plot-pop :global(.np-go) {
-		width: 26px;
-		height: 26px;
 	}
 
 	.pp-deck {
