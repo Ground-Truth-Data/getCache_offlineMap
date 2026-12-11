@@ -11,6 +11,7 @@ let {
 	cardWidth = CARD_WIDTH,
 	fitContent = false,
 	padding,
+	sleeve = false,
 	scrollLocked = false,
 	art,
 	actions,
@@ -25,6 +26,7 @@ let {
 	cardWidth?: number;
 	fitContent?: boolean;
 	padding?: number;
+	sleeve?: boolean;
 	/** ⚠️ Must stay frozen during edit-spotlight or the focused row slides out from under the scrim. */
 	scrollLocked?: boolean;
 	/** The thing's own art, top left: an image, or an emoji pin's character. */
@@ -151,6 +153,7 @@ $effect(() => {
 		class:rt-fmp--locked={scrollLocked}
 		class:rt-fmp--fit={fitContent}
 		class:rt-fmp--framed={!!title}
+		class:rt-fmp--sleeve={sleeve}
 		style:padding={padding === undefined ? undefined : `${padding}px`}
 		bind:offsetWidth={contentWidth}
 		bind:this={el}
@@ -212,13 +215,13 @@ $effect(() => {
 		flex: none;
 		max-height: var(--fmp-max);
 		pointer-events: auto;
-		padding: 8px 5px;
 		animation: rt-fmp-in 0.15s ease-out;
 		overflow-y: auto;
 		/* The deck fits the width; a sideways scrollbar here is always a phantom. */
 		overflow-x: hidden;
 		-webkit-overflow-scrolling: touch;
 	}
+	.rt-fmp:not(.rt-fmp--sleeve) { padding: 8px 5px; }
 	.rt-fmp--fit {
 		align-self: flex-start;
 		box-sizing: border-box;
