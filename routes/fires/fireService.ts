@@ -111,11 +111,9 @@ function reportPass(fetched: readonly FireFetchLog[]): void {
     // Streamed gzip carries no Content-Length: uncompressed is all this side can measure.
     const kb = fetched.reduce((n, f) => n + f.jsonKB, 0);
     const degraded = fetched.filter((f) => f.satellites !== "3/3").length;
-    console.groupCollapsed(
+    console.info(
         `[fires] ${fetched.length} disc${fetched.length === 1 ? "" : "s"}, ${fires} fires + ${hotspots} hotspots near the centre, ${kb.toFixed(1)} KB uncompressed (~${(kb / 13).toFixed(0)} KB downloaded)${degraded > 0 ? ` — ${degraded} on partial satellite coverage` : ""}`,
     );
-    console.table(fetched);
-    console.groupEnd();
 }
 
 export interface FireServiceOptions {
@@ -137,14 +135,43 @@ export function startFireService(opts: FireServiceOptions): () => void {
             /* the first start's stop owns shutdown */
         };
     here = opts.here ?? null;
+    let pending: LngLat[] = [];
+    let readAll = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let refreshing = false;
+    let stopped = false;
+
+    async function flush(): Promise<void> {
+        refreshing = true;
+        try {
+            const all = readAll;
+            readAll = false;
+            const current = all ? await opts.centres() : [];
+            if (stopped) return;
+            const centres = [...current, ...pending];
+            pending = [];
+            await refreshFires(centres);
+        } catch (error) {
+            console.warn("[fires] refresh failed", error);
+        } finally {
+            refreshing = false;
+            if (!stopped && (readAll || pending.length > 0)) schedule();
+        }
+    }
+
+    function schedule(): void {
+        if (refreshing || timer !== undefined || stopped) return;
+        // Startup, a visible page and the first landed regions can all signal the same discs.
+        timer = setTimeout(() => {
+            timer = undefined;
+            void flush();
+        }, 150);
+    }
+
     const refresh = (centres?: readonly LngLat[]): void => {
-        // Fired from events with no caller to hand a rejection to.
-        (centres
-            ? refreshFires(centres)
-            : Promise.resolve(opts.centres()).then(refreshFires)
-        ).catch((e) => {
-            console.warn("[fires] refresh failed", e);
-        });
+        if (centres === undefined) readAll = true;
+        else pending.push(...centres);
+        schedule();
     };
     const all = (): void => refresh();
     // No timer: a backgrounded app is normal, and an interval downloads all day for nobody.
@@ -156,6 +183,8 @@ export function startFireService(opts: FireServiceOptions): () => void {
     document.addEventListener("visibilitychange", visible);
     all();
     stop = () => {
+        stopped = true;
+        clearTimeout(timer);
         offCentres();
         window.removeEventListener("online", all);
         document.removeEventListener("visibilitychange", visible);

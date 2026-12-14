@@ -29,8 +29,7 @@ beforeEach(() => {
 	h.writes.length = 0;
 	online = true;
 	Object.defineProperty(navigator, "onLine", { get: () => online, configurable: true });
-	vi.spyOn(console, "groupCollapsed").mockImplementation(() => {});
-	vi.spyOn(console, "table").mockImplementation(() => {});
+	vi.spyOn(console, "info").mockImplementation(() => {});
 	vi.spyOn(console, "warn").mockImplementation(() => {});
 });
 afterEach(() => vi.useRealTimers());
@@ -49,8 +48,8 @@ describe("startFireService", () => {
 		await settle();
 		expect(h.writes).toEqual(["-119.5937,49.4991"]);
 		expect(heard).toHaveBeenCalledTimes(1);
-		expect(console.groupCollapsed).toHaveBeenCalledWith(expect.stringContaining("1 disc, 0 fires + 1 hotspots near the centre, 2.0 KB uncompressed"));
-		expect(console.groupCollapsed).toHaveBeenCalledWith(expect.stringContaining("1 on partial satellite coverage"));
+		expect(console.info).toHaveBeenCalledWith(expect.stringContaining("1 disc, 0 fires + 1 hotspots near the centre, 2.0 KB uncompressed"));
+		expect(console.info).toHaveBeenCalledWith(expect.stringContaining("1 on partial satellite coverage"));
 
 		h.fetch.mockClear();
 		landed!([SYDNEY]);
@@ -72,6 +71,20 @@ describe("startFireService", () => {
 		window.dispatchEvent(new Event("online"));
 		await new Promise((r) => setTimeout(r, 10));
 		expect(h.fetch).not.toHaveBeenCalled();
+	});
+
+	it("batches the initial centres, wake-up and centre notification into one fetch and one log", async () => {
+		let landed!: (centres?: readonly (readonly [number, number])[]) => void;
+		const stop = startFireService({
+			centres: async () => [PENTICTON],
+			onCentresChanged: (refresh) => { landed = refresh; return () => {}; },
+		});
+		window.dispatchEvent(new Event("online"));
+		landed([PENTICTON]);
+		await settle();
+		expect(h.fetch).toHaveBeenCalledTimes(1);
+		expect(console.info).toHaveBeenCalledTimes(1);
+		stop();
 	});
 
 	it("skips centres far from the user, and a failed refresh is only a warning", async () => {
