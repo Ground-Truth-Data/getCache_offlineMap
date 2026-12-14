@@ -136,6 +136,8 @@ export function startFireService(opts: FireServiceOptions): () => void {
         };
     here = opts.here ?? null;
     let pending: LngLat[] = [];
+    const active = new Set<string>();
+    let readingAll = false;
     let readAll = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let refreshing = false;
@@ -144,16 +146,19 @@ export function startFireService(opts: FireServiceOptions): () => void {
     async function flush(): Promise<void> {
         refreshing = true;
         try {
-            const all = readAll;
+            readingAll = readAll;
             readAll = false;
-            const current = all ? await opts.centres() : [];
+            const current = readingAll ? await opts.centres() : [];
             if (stopped) return;
             const centres = [...current, ...pending];
             pending = [];
+            for (const [lng, lat] of centres) active.add(fireKey(lng, lat));
             await refreshFires(centres);
         } catch (error) {
             console.warn("[fires] refresh failed", error);
         } finally {
+            active.clear();
+            readingAll = false;
             refreshing = false;
             if (!stopped && (readAll || pending.length > 0)) schedule();
         }
@@ -169,8 +174,11 @@ export function startFireService(opts: FireServiceOptions): () => void {
     }
 
     const refresh = (centres?: readonly LngLat[]): void => {
-        if (centres === undefined) readAll = true;
-        else pending.push(...centres);
+        if (centres === undefined) {
+            if (!readingAll) readAll = true;
+        } else {
+            pending.push(...centres.filter(([lng, lat]) => !active.has(fireKey(lng, lat))));
+        }
         schedule();
     };
     const all = (): void => refresh();

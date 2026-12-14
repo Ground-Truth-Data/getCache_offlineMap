@@ -87,6 +87,28 @@ describe("startFireService", () => {
 		stop();
 	});
 
+	it("does not queue a second fetch when the same centre is already in flight", async () => {
+		let landed!: (centres: readonly (readonly [number, number])[]) => void;
+		let release!: () => void;
+		const result = await h.fetch(...PENTICTON);
+		h.fetch.mockClear();
+		h.fetch.mockImplementationOnce(() => new Promise((resolve) => {
+			release = () => resolve(result);
+		}));
+		const stop = startFireService({
+			centres: () => [PENTICTON],
+			onCentresChanged: (refresh) => { landed = refresh; return () => {}; },
+		});
+		await settle();
+		landed([PENTICTON]);
+		window.dispatchEvent(new Event("online"));
+		release();
+		await vi.waitFor(() => expect(console.info).toHaveBeenCalledTimes(1));
+		await new Promise((resolve) => setTimeout(resolve, 200));
+		expect(h.fetch).toHaveBeenCalledTimes(1);
+		stop();
+	});
+
 	it("skips centres far from the user, and a failed refresh is only a warning", async () => {
 		const stop = startFireService({ centres: () => Promise.reject(new Error("store gone")), here: () => [PENTICTON] });
 		await vi.waitFor(() => expect(console.warn).toHaveBeenCalledWith("[fires] refresh failed", expect.any(Error)));
