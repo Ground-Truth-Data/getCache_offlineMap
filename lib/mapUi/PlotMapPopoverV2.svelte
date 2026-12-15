@@ -6,7 +6,7 @@ import { getLocale } from "$parent/src/lib/paraglide/runtime";
 import type { Feature } from "geojson";
 import { onDestroy, onMount } from "svelte";
 import { fade } from "svelte/transition";
-import MapPopoverShell from "../panels/MapPopoverShell.svelte";
+import MapPopoverShell from "$gc/MapPopoverShell.svelte";
 import { ago } from "$gc/ago";
 import contactGold from "$gc/assets/contact_gold.webp";
 import shovelGold from "$gc/assets/shovel_gold.webp";

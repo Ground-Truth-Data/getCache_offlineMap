@@ -37,7 +37,7 @@ import { type Lnglat, type SnapKind, type SnapRings, snapLngLat, snapRings } fro
 import { formatArea, formatLength } from "$gc/units.svelte";
 import { keptLegLabels } from "./legLabelCrowding";
 import { touchLog } from "./touchDebug";
-import { type Rect, mapKeepOutRects, readFloorY, readTopBarH, rectsOverlap, shiftClear } from "../shared/mapKeepOut";
+import { type Rect, mapKeepOutRects, readFloorY, readTopBarH, rectsOverlap, shiftClear } from "$gc/mapKeepOut";
 import type {
     MapHostPorts,
     MapShareFormat,
