@@ -163,16 +163,16 @@ export const ICONS: readonly IconRow[] = [
     cachePin("spiderCache", "spider_"),
     { name: "map", path: `${DIR}/map_icon_v2_sm.webp` },
     // Deliberately unlike the map/poly/line outlines: a block is administrative, not drawn.
-    { name: "block", path: `${DIR}/block_icon_sm.webp` },
+    { name: "block", path: `${DIR}/block_icon_v8_gold.webp` },
     { name: "project", path: `${DIR}/project_icon_sm.webp` },
     { name: "box", path: boxGoldUrl },
     { name: "cacheGroup", path: cacheIconUrl },
     // The gold Cache icon for filter rows, beside the other gold icons; not a droppable map pin.
     { name: "cacheGold", path: cacheGoldUrl },
     { name: "tally", path: bagsGoldUrl },
-    { name: "poly", path: `${DIR}/polyHeart_sm2.webp` },
+    { name: "poly", path: `${DIR}/piece_icon_v8_gold.webp` },
     // The map's own polygon colour, for the inbox pill.
-    { name: "polyRust", path: `${DIR}/poly_icon_rust_sm.webp` },
+    { name: "polyRust", path: `${DIR}/piece_icon_v8_rust.webp` },
     { name: "line", path: `${DIR}/line_icon.webp` },
     // A track is NOT a line; never give it line_icon.
     { name: "track", path: tracksIcon },
