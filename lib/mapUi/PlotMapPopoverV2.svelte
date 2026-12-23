@@ -8,8 +8,8 @@ import { onDestroy, onMount } from "svelte";
 import { fade } from "svelte/transition";
 import MapPopoverShell from "$gc/MapPopoverShell.svelte";
 import { ago } from "$gc/ago";
-import contactGold from "$gc/assets/contact_gold.webp";
-import shovelGold from "$gc/assets/shovel_gold.webp";
+import planterGold from "$gc/assets/contact_gold.webp";
+import hardHatGold from "$gc/assets/hard_hat_gold.webp";
 import { iconSvg } from "$gc/iconPaths";
 import IdentityPill from "$gc/IdentityPill.svelte";
 import NestGroup from "$gc/NestGroup.svelte";
@@ -290,7 +290,7 @@ async function deleteHere() {
 			{#if people}
 				{@const age = ago(new Date(people.at).toISOString())}
 				<HollowPill>
-					{#snippet glyph()}<img class="pp-role-art" src={contactGold} alt="" />{/snippet}
+					{#snippet glyph()}<img class="pp-role-art" src={hardHatGold} alt="" />{/snippet}
 					<span class="pp-who" data-role="surveyor"><span class="pp-role">{m.ofmap_ui_surveyor()}</span><IdentityPill who={people.surveyor} /></span>
 					{#snippet values()}<span class="nest-time">{age}</span>{/snippet}
 				</HollowPill>
@@ -317,7 +317,7 @@ async function deleteHere() {
 						{@const all = [...new Map(people.planters.map((w) => [w.key ?? w.label, w])).values()]}
 						{@const many = all.length > SHOWN}
 						<HollowPill open={many ? plantersOpen : undefined} ontoggle={many ? () => (plantersOpen = !plantersOpen) : undefined}>
-							{#snippet glyph()}<span class="pp-art"><img class="pp-role-art" src={shovelGold} alt="" />{#if all.length > 1}<span class="pp-badge" data-count>{all.length}</span>{/if}</span>{/snippet}
+							{#snippet glyph()}<span class="pp-art"><img class="pp-role-art" src={planterGold} alt="" />{#if all.length > 1}<span class="pp-badge" data-count>{all.length}</span>{/if}</span>{/snippet}
 							<span class="pp-who" data-role="planter">
 								<span class="pp-role">{all.length > 1 ? m.ofmap_ui_planters() : m.ofmap_ui_planter()}</span>
 								<span class="pp-names" class:pp-names--folded={many && !plantersOpen}>
