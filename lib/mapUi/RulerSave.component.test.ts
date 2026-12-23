@@ -28,7 +28,7 @@ describe("the ruler's Save shows block or piece", () => {
 		await fireEvent.click(save(container));
 		expect(onSave).toHaveBeenLastCalledWith(true);
 		await rerender({ ring: ON_BLOCK });
-		await waitFor(() => expect(glyph(container)).toMatch(/polyHeart/));
+		await waitFor(() => expect(glyph(container)).toMatch(/piece_icon/));
 		await fireEvent.click(save(container));
 		expect(onSave).toHaveBeenLastCalledWith(false);
 		expect(container.querySelectorAll("button")).toHaveLength(1);
@@ -43,7 +43,7 @@ describe("the ruler's Save shows block or piece", () => {
 			},
 		}));
 		const { container } = render(RulerSave, { ring: ON_BLOCK, bornAs, onSave: vi.fn(), share });
-		await waitFor(() => expect(glyph(container)).toMatch(/polyHeart/));
+		await waitFor(() => expect(glyph(container)).toMatch(/piece_icon/));
 		await fireEvent.click(container.querySelector(".sharer")!);
 		expect(onShare).toHaveBeenLastCalledWith(false);
 	});
