@@ -186,6 +186,7 @@ export interface MapQ704PlotPinData {
 	comment: string;
 	/** The qaPlotKey; "" for a drop not yet written. */
 	plotKey: string;
+	surveyKey: string;
 }
 
 /** Who surveyed a counted plot, who planted it (never empty), and when it was measured, epoch ms. */
