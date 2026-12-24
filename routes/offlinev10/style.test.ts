@@ -185,7 +185,7 @@ describe("walking tracks", () => {
 describe("the names zoomed out", () => {
 	const names = (tile: string, layer: string) => {
 		const file = new URL(`../../../getCache/static/mobileAssets/worldBase/base/names/${tile}.pbf`, import.meta.url);
-		const read = new VectorTile(new Pbf(readFileSync(fileURLToPath(file)))).layers[layer];
+		const read = new VectorTile(new Pbf(readFileSync(fileURLToPath(file))) as unknown as ConstructorParameters<typeof VectorTile>[0]).layers[layer];
 		return read ? Array.from({ length: read.length }, (_, i) => read.feature(i).properties.n) : [];
 	};
 
