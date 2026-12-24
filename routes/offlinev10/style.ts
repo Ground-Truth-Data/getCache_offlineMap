@@ -16,6 +16,9 @@ import { ANCHOR_Z, MAX_Z, MIN_Z } from "./tiles";
 
 export const PLANET = "planet";
 export const BASE = "world-base";
+const NAMES = "world-names";
+// Lowest is placed first: a city's Natural Earth rank or a country's place by land area, then the most people.
+const BY_IMPORTANCE: ExpressionSpecification = ["-", ["*", ["get", "s"], 1e10], ["get", "p"]];
 const HIGHWAYS = "highways";
 export const REGIONS = "v10-regions";
 /** A piece's photo sits over every base fill, water included, so held ground shows no blue; streams, roads and labels stay on top. */
@@ -45,6 +48,7 @@ export const legend = () =>
 	] as const;
 
 const BASE_TILES = "/mobileAssets/worldBase/base/tiles";
+const NAME_TILES = "/mobileAssets/worldBase/base/names";
 const GLYPHS = "/mobileAssets/worldBase/glyphs/{fontstack}/{range}.pbf";
 const SPRITE = "/mobileAssets/offlineV10/dark";
 /** The one face bundled for airplane mode; bold/italic map onto it. */
@@ -116,6 +120,8 @@ function fadeIn(layer: LayerSpecification): LayerSpecification {
 	l.paint = paint;
 	for (const key of OPACITY_KEYS[layer.type] ?? [])
 		paint[key] = foldRamp(paint[key]);
+	// A name at no opacity still claims its spot, and hid the base map's own Vancouver.
+	if (layer.type === "symbol") layer.minzoom = Math.max(layer.minzoom ?? 0, PLANET_GONE_Z);
 	return layer;
 }
 
@@ -268,13 +274,34 @@ export function buildStyle(origin: string): StyleSpecification {
 		{
 			id: "base-places",
 			type: "symbol",
-			source: BASE,
+			source: NAMES,
 			"source-layer": "places",
 			maxzoom: ANCHOR_Z,
 			layout: {
 				"text-field": ["get", "n"],
 				"text-font": [FONT],
 				"text-size": 11,
+				"symbol-sort-key": BY_IMPORTANCE,
+			},
+			paint: {
+				"text-color": DARK.city_label,
+				"text-halo-color": DARK.city_label_halo,
+				"text-halo-width": 1,
+			},
+		},
+		{
+			// Above the cities, so a country keeps its name where the two collide.
+			id: "base-countries",
+			type: "symbol",
+			source: NAMES,
+			"source-layer": "countries",
+			maxzoom: 6,
+			layout: {
+				"text-field": ["get", "n"],
+				"text-font": [FONT],
+				"text-size": 12,
+				"text-variable-anchor": ["center", "top", "bottom"],
+				"symbol-sort-key": BY_IMPORTANCE,
 			},
 			paint: {
 				"text-color": DARK.city_label,
@@ -303,6 +330,12 @@ export function buildStyle(origin: string): StyleSpecification {
 			[BASE]: {
 				type: "vector",
 				tiles: [`${origin}${BASE_TILES}/{z}/{x}/{y}.pbf`],
+				minzoom: 0,
+				maxzoom: 6,
+			},
+			[NAMES]: {
+				type: "vector",
+				tiles: [`${origin}${NAME_TILES}/{z}/{x}/{y}.pbf`],
 				minzoom: 0,
 				maxzoom: 6,
 			},

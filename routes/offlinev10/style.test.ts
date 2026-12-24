@@ -3,6 +3,10 @@ import {
 	latest,
 } from "@maplibre/maplibre-gl-style-spec";
 import { DARK, layers } from "@protomaps/basemaps";
+import { VectorTile } from "@mapbox/vector-tile";
+import Pbf from "pbf";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
 	buildStyle,
@@ -175,5 +179,24 @@ describe("walking tracks", () => {
 	it("never louder than a minor road", () => {
 		for (const z of [13, 14, 15, 16, 18])
 			expect(ink("roads_other", z), `z${z}`).toBeLessThanOrEqual(ink("roads_minor", z));
+	});
+});
+
+describe("the names zoomed out", () => {
+	const names = (tile: string, layer: string) => {
+		const file = new URL(`../../../getCache/static/mobileAssets/worldBase/base/names/${tile}.pbf`, import.meta.url);
+		const read = new VectorTile(new Pbf(readFileSync(fileURLToPath(file)))).layers[layer];
+		return read ? Array.from({ length: read.length }, (_, i) => read.feature(i).properties.n) : [];
+	};
+
+	it("the whole world holds countries and no town; a province holds its cities", () => {
+		expect(names("0/0/0", "countries")).toEqual(expect.arrayContaining(["Canada", "India", "Brazil"]));
+		expect(names("0/0/0", "places")).toEqual([]);
+		expect(names("3/1/2", "places")).toEqual(expect.arrayContaining(["Vancouver", "Edmonton"]));
+	});
+
+	it("no planet name claims a spot while it is still invisible", () => {
+		const hidden = buildStyle("").layers.filter((l) => l.type === "symbol" && l.source === PLANET && (l.minzoom ?? 0) < PLANET_GONE_Z);
+		expect(hidden.map((l) => l.id)).toEqual([]);
 	});
 });
