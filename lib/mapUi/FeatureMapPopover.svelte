@@ -15,6 +15,8 @@ let {
     onEdit,
     onChangeIcon,
     onDirections,
+    aimed = false,
+    onAim,
 }: {
     ports: MapHostPorts;
     feature: Feature;
@@ -26,6 +28,10 @@ let {
     onChangeIcon?: (key: string) => void;
     /** After Directions starts — the host closes the popover so the route shows. */
     onDirections?: () => void;
+    /** The card hangs under a cache's pin, not its own shape. */
+    aimed?: boolean;
+    /** The card asks for that: the cache's key. */
+    onAim?: (cacheKey: string) => void;
 } = $props();
 
 const pinAt = $derived(feature.geometry?.type === "Point" ? (feature.geometry.coordinates as [number, number]) : null);
@@ -38,6 +44,8 @@ const pinAt = $derived(feature.geometry?.type === "Point" ? (feature.geometry.co
     {containerHeight}
     {onEdit}
     {onChangeIcon}
+    {aimed}
+    {onAim}
     trail={pinAt && canRoute() ? routePill : undefined}
 />
 
