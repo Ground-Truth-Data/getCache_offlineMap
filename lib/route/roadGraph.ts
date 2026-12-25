@@ -547,7 +547,7 @@ async function viaHighways(
 			const j = nearest(mine, e);
 			if (j && j.d * mpu <= ENTRY_M) entries.push({ pts: [e, j.at], cost: 1 });
 		}
-		local.push(...mine);
+		for (const line of mine) local.push(line);
 	}
 	return routeOver(new RoadGraph([...coarse, ...local, ...entries], stops[0][1]), stops) ?? { ok: false, reason: "no-road", crowKm, missing };
 }

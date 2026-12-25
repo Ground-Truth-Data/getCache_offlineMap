@@ -104,6 +104,14 @@ describe("findRoute", () => {
 		expect(r.km).toBeCloseTo(53.6, 0);
 	});
 
+	it("joins the highway to more downloaded roads than one call can take as arguments", async () => {
+		const highway = road(1, [0, 0], [60_000, 0]);
+		const highways = async (t: TileId) => (t.x === Math.floor(highway.pts[0][0] / 131_072) && t.y === Math.floor(highway.pts[0][1] / 131_072) ? [highway] : []);
+		const pack = [road(1, [38_800, 0], [50_000, 0], [61_200, 0]), road(1.6, [50_000, 0], [50_000, 3600])];
+		const crowd = Array.from({ length: 200_000 }, () => road(1, [50_000, 2000], [50_010, 2000]));
+		expect((await findRoute([at(0, 0), at(50_000, 3600)], reader([...pack, ...crowd]), highways)).ok).toBe(true);
+	}, 30_000);
+
 	it("refuses a request too big to be a drive", async () => {
 		const far: LngLat = [ORIGIN[0] + 10, ORIGIN[1]];
 		const r = await findRoute([ORIGIN, far], reader([]));
