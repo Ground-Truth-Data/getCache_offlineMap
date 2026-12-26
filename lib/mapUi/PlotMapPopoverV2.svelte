@@ -13,6 +13,7 @@ import hardHatGold from "$gc/assets/hard_hat_gold.webp";
 import { iconSvg } from "$gc/iconPaths";
 import IdentityPill from "$gc/IdentityPill.svelte";
 import NestGroup from "$gc/NestGroup.svelte";
+import CountBadge from "$gc/CountBadge.svelte";
 import HollowPill from "$gc/Pill.svelte";
 import { counts, delta, pct } from "$gc/PlotMarks.svelte";
 import type {
@@ -317,7 +318,7 @@ async function deleteHere() {
 						{@const all = [...new Map(people.planters.map((w) => [w.key ?? w.label, w])).values()]}
 						{@const many = all.length > SHOWN}
 						<HollowPill open={many ? plantersOpen : undefined} ontoggle={many ? () => (plantersOpen = !plantersOpen) : undefined}>
-							{#snippet glyph()}<span class="pp-art"><img class="pp-role-art" src={planterGold} alt="" />{#if all.length > 1}<span class="pp-badge" data-count>{all.length}</span>{/if}</span>{/snippet}
+							{#snippet glyph()}<CountBadge count={all.length > 1 ? all.length : undefined}><img class="pp-role-art" src={planterGold} alt="" /></CountBadge>{/snippet}
 							<span class="pp-who" data-role="planter">
 								<span class="pp-role">{all.length > 1 ? m.ofmap_ui_planters() : m.ofmap_ui_planter()}</span>
 								<span class="pp-names" class:pp-names--folded={many && !plantersOpen}>
@@ -525,24 +526,6 @@ async function deleteHere() {
 		border-radius: 999px;
 		color: var(--rust);
 	}
-	.pp-art {
-		position: relative;
-		display: inline-flex;
-	}
-	.pp-badge {
-		position: absolute;
-		top: -7px;
-		right: -10px;
-		min-width: 18px;
-		padding: 0 4px;
-		border-radius: 999px;
-		background: var(--rust);
-		color: #1a1a1a;
-		font-size: 11px;
-		font-weight: 800;
-		line-height: 18px;
-		text-align: center;
-	}
 	.pp-sect {
 		font-family: var(--rt-font-display), sans-serif;
 		font-size: 0.7rem;
@@ -566,9 +549,6 @@ async function deleteHere() {
 		--chip-pad-x: 7px;
 		--chip-font: 12px;
 		--chip-radius: 6px;
-		--badge-min: 13px;
-		--badge-h: 13px;
-		--badge-font: 9px;
 	}
 	.pp-fault-name {
 		overflow: hidden;
