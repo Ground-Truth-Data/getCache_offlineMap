@@ -88,7 +88,6 @@ export type IconName =
     | "cacheGold"
     | "tally"
     | "poly"
-    | "polyRust"
     | "line"
     | "track"
     | "pdf"
@@ -171,8 +170,6 @@ export const ICONS: readonly IconRow[] = [
     { name: "cacheGold", path: cacheGoldUrl },
     { name: "tally", path: bagsGoldUrl },
     { name: "poly", path: `${DIR}/piece_icon_v8_gold.webp` },
-    // The map's own polygon colour, for the inbox pill.
-    { name: "polyRust", path: `${DIR}/piece_icon_v8_rust.webp` },
     { name: "line", path: `${DIR}/line_icon.webp` },
     // A track is NOT a line; never give it line_icon.
     { name: "track", path: tracksIcon },
