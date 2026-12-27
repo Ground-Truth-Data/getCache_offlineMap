@@ -16,8 +16,8 @@ const CAMERA_KEY = "retreever-map-camera";
 const FRAMED_KEY = "retreever-map-framed-key";
 
 /** Suffixed per world: roaming the practice map must never move the real app's camera. */
-function cameraKey(): string {
-	return CAMERA_KEY + worldStorageSuffix();
+function cameraKey(mapKey?: string): string {
+	return CAMERA_KEY + worldStorageSuffix() + (mapKey === undefined ? "" : `:${mapKey}`);
 }
 function framedKey(): string {
 	return FRAMED_KEY + worldStorageSuffix();
@@ -45,9 +45,10 @@ export function isNullIsland(lng: number, lat: number): boolean {
 	return Math.abs(lng) < 0.5 && Math.abs(lat) < 0.5;
 }
 
-export function loadCamera(): SavedCamera | null {
+/** Where the camera last stood, or where it last stood on one map; null for a map never opened here. */
+export function loadCamera(mapKey?: string): SavedCamera | null {
 	// The practice sandbox only: a named world is a blank phone, not the seeded map.
-	const fallback: SavedCamera | null = sandboxWorld() === "1"
+	const fallback: SavedCamera | null = mapKey === undefined && sandboxWorld() === "1"
 		? {
 				center: SANDBOX_HOME_CENTER,
 				zoom: SANDBOX_HOME_ZOOM,
@@ -57,7 +58,7 @@ export function loadCamera(): SavedCamera | null {
 		: null;
 	if (typeof localStorage === "undefined") return fallback;
 	try {
-		const raw = localStorage.getItem(cameraKey());
+		const raw = localStorage.getItem(cameraKey(mapKey));
 		if (!raw) return fallback;
 		const v = JSON.parse(raw);
 		if (
@@ -97,6 +98,9 @@ function saveCamera(map: CameraMap): void {
 		}
 		if (isNullIsland(cam.center[0], cam.center[1])) return;
 		localStorage.setItem(cameraKey(), JSON.stringify(cam));
+		// The framed map, not the active one: until a switch frames the new map, the camera still stands on the old.
+		const framed = loadFramedMapKey();
+		if (framed) localStorage.setItem(cameraKey(framed), JSON.stringify(cam));
 	} catch {
 	}
 }

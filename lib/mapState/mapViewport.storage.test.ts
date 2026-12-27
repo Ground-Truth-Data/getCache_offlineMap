@@ -37,6 +37,21 @@ describe("camera persistence", () => {
 		expect(loadCamera()!.center).toEqual([-119.6, 49.5]);
 	});
 
+	it("keeps each map's own view, and none for a map nobody opened", () => {
+		const at = (mapKey: string, lng: number, zoom: number) => {
+			saveFramedMapKey(mapKey);
+			const m = cameraMap(lng, 49, zoom);
+			attachCameraPersistence(m);
+			m.handlers.get("moveend")!();
+		};
+		at("map-a", -119, 14);
+		at("map-b", -76, 9);
+		expect(loadCamera("map-a")).toMatchObject({ center: [-119, 49], zoom: 14 });
+		expect(loadCamera("map-b")).toMatchObject({ center: [-76, 49], zoom: 9 });
+		expect(loadCamera("map-c")).toBeNull();
+		expect(loadCamera()).toMatchObject({ center: [-76, 49], zoom: 9 });
+	});
+
 	it("reads junk as no camera and asserts north-up on a live map", () => {
 		localStorage.setItem("retreever-map-camera", "{bad");
 		expect(loadCamera()).toBeNull();
