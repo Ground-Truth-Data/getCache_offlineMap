@@ -412,10 +412,10 @@ async function deleteHere() {
 	.plot-pop :global(.nest-time) {
 		font-size: 15px;
 	}
+	/* "31 / 28", its tile and both percents fit between the chevrons. */
 	.plot-pop :global(.pm-num) {
 		align-items: center;
-		gap: 6px;
-		font-size: 34px;
+		font-size: 26px;
 	}
 	.plot-pop :global(.pm-nl small),
 	.plot-pop :global(.tc-n[data-label]::before) {
@@ -426,10 +426,11 @@ async function deleteHere() {
 	}
 	.plot-pop :global(.pm-j) {
 		margin: 0;
-		font-size: 22px;
+		font-size: 18px;
 	}
 	.plot-pop :global(.pm-tile) {
-		min-width: 65px;
+		min-width: 54px;
+		padding-inline: 4px;
 		height: 51px;
 		border-radius: 12px;
 		font-size: 20px;
@@ -438,11 +439,10 @@ async function deleteHere() {
 		font-size: 11px;
 	}
 	.plot-pop :global(.pm-pct) {
-		padding: 5px 8px;
-		font-size: 16px;
+		padding: 5px 6px;
+		font-size: 14px;
 	}
 	.plot-pop :global(.pm-pct-key) {
-		margin-right: 6px;
 		font-size: 12px;
 	}
 
