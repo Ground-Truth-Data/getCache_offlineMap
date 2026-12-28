@@ -81,7 +81,7 @@ const plotFullCode = $derived(q704 ? q704.plotFullCodeByGpsKey(mapFeatureKey) : 
 const shareFormats = $derived([
 	{ ext: "getcache", run: () => onShare("getcache") },
 	...(plotFullCode
-		? [{ ext: "locode", label: m.ofmap_ui_location_code(), icon: "copy", run: () => {}, copy: async () => plotFullCode }]
+		? [{ ext: "locode", label: m.ofmap_ui_location_code(), icon: "copy", run: () => {}, copy: async () => ({ url: plotFullCode }) }]
 		: []),
 ]);
 
