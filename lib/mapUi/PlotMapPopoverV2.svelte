@@ -286,63 +286,67 @@ async function deleteHere() {
 			{/if}
 		</div>
 
-		<NestGroup>
-			<!-- Only a surveyed plot has a pill here: its number alone did nothing (Chris, 28 Nov). -->
+		{#snippet faults()}
+			<div class="pp-faults">
+				{#each faultGroups as [code, count], i (code)}
+					<HollowPill small>
+						{m.ofmap_ui_fault_no({ no: i + 1 })}
+						{#snippet values()}<span class="pp-fault" data-fault={code}><q704.FaultChip {code} {count} /><span class="nest-meta pp-fault-name">{q704.faultTitle(code)}</span></span>{/snippet}
+					</HollowPill>
+				{/each}
+			</div>
+		{/snippet}
+		{#snippet plot704(depth: number)}
+			{#snippet trees()}
+				<HollowPill
+					{depth}
+					open={faultGroups.length ? unfolded : null}
+					ontoggle={faultGroups.length ? () => (unfolded = !unfolded) : undefined}
+					ongo={plotKey ? () => ports.ui.openInbox(`plot:${plotKey}`) : undefined}
+					goLabel={m.ofmap_ui_plot_open_aria()}>
+					{@render counts(planted, spots, words)}
+					{#snippet values()}
+						{@render delta(short, excess, words)}
+						{#if people && (people.density != null || people.quality != null)}
+							<span class="pp-pcts">
+								{#if people.density != null}{@render pct("density", percent(people.density), m.ofmap_ui_density())}{/if}
+								{#if people.quality != null}{@render pct("quality", percent(people.quality), m.ofmap_ui_quality())}{/if}
+							</span>
+						{/if}
+					{/snippet}
+				</HollowPill>
+			{/snippet}
+			<NestGroup parentDepth={depth} header={trees} children={unfolded && faultGroups.length ? faults : undefined} />
 			{#if people}
-				{@const age = ago(new Date(people.at).toISOString())}
-				<HollowPill>
-					{#snippet glyph()}<img class="pp-role-art" src={hardHatGold} alt="" />{/snippet}
-					<span class="pp-who" data-role="surveyor"><span class="pp-role">{m.ofmap_ui_surveyor()}</span><IdentityPill who={people.surveyor} /></span>
-					{#snippet values()}<span class="nest-time">{age}</span>{/snippet}
+				{@const all = [...new Map(people.planters.map((w) => [w.key ?? w.label, w])).values()]}
+				{@const many = all.length > SHOWN}
+				<HollowPill open={many ? plantersOpen : undefined} ontoggle={many ? () => (plantersOpen = !plantersOpen) : undefined}>
+					{#snippet glyph()}<CountBadge count={all.length > 1 ? all.length : undefined}><img class="pp-role-art" src={planterGold} alt="" /></CountBadge>{/snippet}
+					<span class="pp-who" data-role="planter">
+						<span class="pp-role">{all.length > 1 ? m.ofmap_ui_planters() : m.ofmap_ui_planter()}</span>
+						<span class="pp-names" class:pp-names--folded={many && !plantersOpen}>
+							{#each many && !plantersOpen ? all.slice(0, SHOWN) : all as w (w.key ?? w.label)}<IdentityPill who={w} />{/each}
+							{#if many && !plantersOpen}<span class="pp-more" data-more>+{all.length - SHOWN}</span>{/if}
+						</span>
+					</span>
 				</HollowPill>
 			{/if}
-			{#if !deckUp}
-				<NestGroup>
-					<HollowPill
-						open={faultGroups.length ? unfolded : null}
-						ontoggle={faultGroups.length ? () => (unfolded = !unfolded) : undefined}
-						ongo={plotKey ? () => ports.ui.openInbox(`plot:${plotKey}`) : undefined}
-						goLabel={m.ofmap_ui_plot_open_aria()}>
-						{@render counts(planted, spots, words)}
-						{#snippet values()}
-							{@render delta(short, excess, words)}
-							{#if people && (people.density != null || people.quality != null)}
-								<span class="pp-pcts">
-									{#if people.density != null}{@render pct("density", percent(people.density), m.ofmap_ui_density())}{/if}
-									{#if people.quality != null}{@render pct("quality", percent(people.quality), m.ofmap_ui_quality())}{/if}
-								</span>
-							{/if}
-						{/snippet}
-					</HollowPill>
-					{#if people}
-						{@const all = [...new Map(people.planters.map((w) => [w.key ?? w.label, w])).values()]}
-						{@const many = all.length > SHOWN}
-						<HollowPill open={many ? plantersOpen : undefined} ontoggle={many ? () => (plantersOpen = !plantersOpen) : undefined}>
-							{#snippet glyph()}<CountBadge count={all.length > 1 ? all.length : undefined}><img class="pp-role-art" src={planterGold} alt="" /></CountBadge>{/snippet}
-							<span class="pp-who" data-role="planter">
-								<span class="pp-role">{all.length > 1 ? m.ofmap_ui_planters() : m.ofmap_ui_planter()}</span>
-								<span class="pp-names" class:pp-names--folded={many && !plantersOpen}>
-									{#each many && !plantersOpen ? all.slice(0, SHOWN) : all as w (w.key ?? w.label)}<IdentityPill who={w} />{/each}
-									{#if many && !plantersOpen}<span class="pp-more" data-more>+{all.length - SHOWN}</span>{/if}
-								</span>
-							</span>
-						</HollowPill>
-					{/if}
-					{#if unfolded && faultGroups.length}
-						<div class="pp-faults">
-							<NestGroup>
-								{#each faultGroups as [code, count], i (code)}
-									<HollowPill small>
-										{m.ofmap_ui_fault_no({ no: i + 1 })}
-										{#snippet values()}<span class="pp-fault" data-fault={code}><q704.FaultChip {code} {count} /><span class="nest-meta pp-fault-name">{q704.faultTitle(code)}</span></span>{/snippet}
-									</HollowPill>
-								{/each}
-							</NestGroup>
-						</div>
-					{/if}
-				</NestGroup>
-			{/if}
-		</NestGroup>
+		{/snippet}
+		<!-- Only a surveyed plot has a pill over its trees: its number alone did nothing (Chris, 28 Nov). -->
+		{#if people}
+			{@const seen = people}
+			{#snippet surveyor()}
+				{@const age = ago(new Date(seen.at).toISOString())}
+				<HollowPill depth={1}>
+					{#snippet glyph()}<img class="pp-role-art" src={hardHatGold} alt="" />{/snippet}
+					<span class="pp-who" data-role="surveyor"><span class="pp-role">{m.ofmap_ui_surveyor()}</span><IdentityPill who={seen.surveyor} /></span>
+					{#snippet values()}<span class="nest-time">{age}</span>{/snippet}
+				</HollowPill>
+			{/snippet}
+			<NestGroup parentDepth={1} header={surveyor} children={deckUp ? undefined : plot704} />
+		{:else if !deckUp}
+			<NestGroup top children={plot704} />
+		{/if}
 
 		{#if deckUp}
 			<!-- Stays open while `focusing` so the swipe-to-file animation finishes before the swap. -->
@@ -395,13 +399,6 @@ async function deleteHere() {
 	.plot-pop :global(.rt-pop-hdr .rt-icon-btn svg) {
 		width: 20px;
 		height: 20px;
-	}
-	.plot-pop :global(.ng--top > .np + .ng) {
-		--ng-m: 14px;
-		--ng-p: 4.5px;
-	}
-	.plot-pop :global(.ng--top > .np + .ng::before) {
-		inset-block-start: calc(-1 * var(--nest-gap) - 3px);
 	}
 	.plot-pop :global(.id-pill) {
 		height: 24px;
@@ -536,9 +533,15 @@ async function deleteHere() {
 	/* Three faults and the top of a fourth, so more is seen to be there; the rest scroll here, not the map. */
 	.pp-faults {
 		flex: none;
+		display: flex;
+		flex-direction: column;
+		gap: var(--nest-gap);
 		max-height: 146px;
 		overflow-y: auto;
 		overscroll-behavior: contain;
+	}
+	.pp-faults > :global(*) {
+		flex: none;
 	}
 	.pp-fault {
 		display: flex;
