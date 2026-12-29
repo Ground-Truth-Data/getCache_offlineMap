@@ -543,6 +543,15 @@ async function deleteHere() {
 	.pp-faults > :global(*) {
 		flex: none;
 	}
+	/* The label and the code show whole; the fault's words take what is left. */
+	.pp-faults :global(.np-face),
+	.pp-fault > :global(:first-child) {
+		flex-shrink: 0;
+	}
+	.pp-faults :global(.np-tail) {
+		flex-shrink: 1;
+		min-width: 0;
+	}
 	.pp-fault {
 		display: flex;
 		align-items: center;
