@@ -142,6 +142,7 @@
 	"ofmap_v10_legend_saved_edge": "Bord de la carte enregistrée",
 	"ofmap_v10_layer_earth": "terre",
 	"ofmap_v10_layer_landuse": "zonage",
+	"ofmap_v10_layer_landcover": "couverture du sol",
 	"ofmap_v10_layer_water": "eau",
 	"ofmap_v10_layer_roads": "routes",
 	"ofmap_v10_layer_buildings": "bâtiments",

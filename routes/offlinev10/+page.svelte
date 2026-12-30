@@ -402,6 +402,7 @@ async function wipeAll(): Promise<void> {
 const LAYER_LABEL: Record<string, () => string> = {
 	earth: msg.ofmap_v10_layer_earth,
 	landuse: msg.ofmap_v10_layer_landuse,
+	landcover: msg.ofmap_v10_layer_landcover,
 	water: msg.ofmap_v10_layer_water,
 	roads: msg.ofmap_v10_layer_roads,
 	buildings: msg.ofmap_v10_layer_buildings,
