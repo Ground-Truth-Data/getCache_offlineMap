@@ -1,8 +1,5 @@
-<!-- ⚠️ Must render via overlayPortal — .mobile-content's z:0 stacking context otherwise traps the drawer under the nav. -->
 <script lang="ts">
 import { untrack } from "svelte";
-import { cubicOut } from "svelte/easing";
-import { fly } from "svelte/transition";
 import {
 	REARM_TTL_MS,
 	REARMING,
@@ -19,6 +16,7 @@ import { m } from "$parent/src/lib/paraglide/messages";
 import { iconPath } from "../shared/icons";
 import fireIconUrl from "../assets/fire_icon.webp";
 import Icon from "$gc/Icon.svelte";
+import InputPopover from "$gc/InputPopover.svelte";
 import pdfMapsIconUrl from "../assets/pdf_maps_icon.webp";
 import clusterPinUrl from "../assets/pin_library_small/pin_cluster_gold_sm.webp";
 import hospitalPinUrl from "../../routes/hospitals/hospitalPin.webp";
@@ -32,8 +30,6 @@ let {
 	onClose: () => void;
 	basemapRows?: readonly LegendRow[];
 } = $props();
-// `use:` wants a plain identifier, so the host's action is bound locally.
-const overlayPortal = $derived(ports.ui.overlayPortal);
 
 // One eye per mount, destroyed with it.
 const eyeToggle = untrack(() => ports.ui.createEyeToggle());
@@ -142,26 +138,8 @@ function noteFor(row: LegendRow, on: boolean): string | undefined {
 	</span>
 {/snippet}
 
-<svelte:window
-	onpointerdown={(e) => {
-		if (!(e.target instanceof Element && e.target.closest(".legend-card"))) onClose();
-	}}
-/>
-
-<!-- |global — parents mount/unmount this via {#if legendOpen}, so the transition needs the global modifier. -->
-<div
-	class="legend-card"
-	role="dialog"
-	aria-label={m.ofmap_ui_legend_aria()}
-	use:overlayPortal
-	in:fly|global={{ y: -420, duration: 500, easing: cubicOut, opacity: 1 }}
-	out:fly|global={{ y: -420, duration: 380, easing: cubicOut, opacity: 1 }}
->
-	<div class="legend-head">
-		<h2 class="legend-title">{m.ofmap_ui_legend_title()}</h2>
-		<button type="button" class="legend-ok" aria-label={m.ofmap_ui_legend_close()} onclick={onClose}>{m.ofmap_ui_legend_ok()}</button>
-	</div>
-
+<InputPopover drawer wide title={m.ofmap_ui_legend_title()} {onClose} confirmLabel={m.ofmap_ui_legend_ok()}>
+	<div class="legend" data-drawer-rows>
 	{#each sections as section (section.title)}
 		{@const after = section.after}
 		<p class="legend-group-label">
@@ -218,93 +196,17 @@ function noteFor(row: LegendRow, on: boolean): string | undefined {
 			{/each}
 		</ul>
 	{/each}
-</div>
+	</div>
+</InputPopover>
 
 <style>
-	/* position:fixed + overlayPortal is frame-local on dt-web — the phone frame's contain:layout is the containing block. */
-	.legend-card {
-		position: fixed;
-		z-index: 51;
-		top: 0;
-		left: 0;
-		right: 0;
-		max-height: min(72%, 32rem);
-		overflow-y: auto;
+	.legend {
 		display: flex;
 		flex-direction: column;
 		gap: 0.55rem;
-		padding: max(0.9rem, env(safe-area-inset-top)) 1rem 1rem;
-		border-radius: 0 0 1.4rem 1.4rem;
-		background: var(--color-background, #16130f);
-		border: 1px solid color-mix(in srgb, var(--color-accent), transparent 55%);
-		border-top: none;
-		box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
 	}
-	.legend-head {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.75rem;
-	}
-	.legend-title {
-		margin: 0;
-		padding-left: 5px;
-		color: var(--rt-yellow);
-		font-size: 1.5rem;
-		font-weight: 500;
-		text-transform: lowercase;
-	}
-	/* The ONLY way out of the drawer — no tap-outside dismiss. */
-	.legend-ok {
-		position: relative;
-		flex-shrink: 0;
-		padding: 0.46rem 1.35rem;
-		border-radius: 0.7rem;
-		border: 1px solid color-mix(in srgb, var(--rt-yellow) 70%, #000);
-		background:
-			linear-gradient(
-				180deg,
-				color-mix(in srgb, var(--rt-yellow) 88%, #fff) 0%,
-				var(--rt-yellow) 46%,
-				color-mix(in srgb, var(--rt-yellow) 78%, #000) 100%
-			);
-		color: var(--rt-gold-ink);
-		font-family: inherit;
-		font-size: 1.1rem;
-		font-weight: 700;
-		letter-spacing: 0.04em;
-		text-transform: uppercase;
-		cursor: pointer;
-		-webkit-tap-highlight-color: transparent;
-		box-shadow:
-			inset 0 1px 0 color-mix(in srgb, #fff 60%, transparent),
-			inset 0 -1px 1px color-mix(in srgb, var(--rt-gold-ink) 45%, transparent),
-			0 2px 5px color-mix(in srgb, var(--rt-yellow) 45%, transparent),
-			0 1px 2px rgba(0, 0, 0, 0.4);
-		transition:
-			transform 0.08s ease,
-			box-shadow 0.12s ease,
-			filter 0.12s ease;
-	}
-	.legend-ok::before {
-		content: "";
-		position: absolute;
-		inset: 1px 1px auto 1px;
-		height: 45%;
-		border-radius: 0.6rem 0.6rem 0.9rem 0.9rem / 0.6rem 0.6rem 1.4rem 1.4rem;
-		background: linear-gradient(
-			180deg,
-			color-mix(in srgb, #fff 55%, transparent),
-			transparent
-		);
-		pointer-events: none;
-	}
-	.legend-ok:active {
-		transform: translateY(1px) scale(0.96);
-		filter: brightness(0.94);
-		box-shadow:
-			inset 0 1px 2px color-mix(in srgb, var(--rt-gold-ink) 55%, transparent),
-			0 1px 2px rgba(0, 0, 0, 0.4);
+	.legend > * {
+		flex: none;
 	}
 	.legend-group-label {
 		margin: 0.15rem 0 0;
