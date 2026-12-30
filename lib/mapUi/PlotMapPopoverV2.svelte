@@ -161,12 +161,13 @@ onMount(async () => {
 		if (pend && pend.plotNo === want) {
 			rows = [
 				{
-					id: pend.rowKey,
-					plotNo: pend.plotNo,
 					planted: null,
 					plantableSpotsOverrideQty: null,
 					faults: [],
 					comment: "",
+					...pend.counted,
+					id: pend.rowKey,
+					plotNo: pend.plotNo,
 					openLocode: pend.gridCode || undefined,
 					committed: false,
 				},

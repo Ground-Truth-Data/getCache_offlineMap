@@ -204,6 +204,8 @@ export interface MapQ704PendingDrop {
 	plotNo: number;
 	rowKey: string;
 	gridCode: string;
+	/** What was counted on this plot before it came to the map. */
+	counted?: MapQ704PlotRow;
 }
 
 export interface MapQ704PlotEdit {
