@@ -51,6 +51,7 @@ let {
     armKind = $bindable(null),
     onPersist,
     bornAs,
+    blockOnly = false,
     onSavePoint,
     onPlot,
     onActivate,
@@ -75,6 +76,8 @@ let {
     ) => void;
     /** What a polygon drawn here is born as, for Save's glyph; absent, a block. */
     bornAs?: ((where: Polygon) => Promise<{ block: boolean; overlaps: string | null }>) | undefined;
+    /** Drawn to be a block, and nothing else. */
+    blockOnly?: boolean;
     onSavePoint?: ((lng: number, lat: number, kind: "pin" | "cachePin") => void) | undefined;
     /** `atSelf` = seed snapped onto the blue dot (proof-of-presence); `plusCode` = snapped grid dot, null if dropped free. Resolves true when it dropped, else the refusal's words ("" when it shows its own cue). */
     onPlot?:
@@ -1145,8 +1148,8 @@ $effect(() => {
                     {/if}
                 {/snippet}
                 {#if isPolygon}
-                    <RulerSave ring={verts} {bornAs} onSave={(asBlock) => persist(false, undefined, asBlock)} share={sharer} />
-                {:else}
+                    <RulerSave ring={verts} {bornAs} {blockOnly} onSave={(asBlock) => persist(false, undefined, asBlock)} share={sharer} />
+                {:else if !blockOnly}
                     {@render sharer()}
                     <button class="measure-btn measure-save" onclick={() => persist(false)} title={m.ofmap_ui_save()}>
                         <img class="measure-pin-ic" src={iconPath("line")} alt="" />

@@ -14,7 +14,7 @@ const ON_BLOCK: Lnglat[] = [[0.005, 0.005], [0.015, 0.005], [0.015, 0.015]];
 // West block: 0..0.01 square.
 const bornAs = vi.fn(async (where: Polygon) => {
 	const xs = where.coordinates[0].map((p) => p[0]);
-	return { block: Math.min(...xs) >= 0.03 };
+	return { block: Math.min(...xs) >= 0.03, overlaps: Math.min(...xs) < 0.01 ? "West" : null };
 });
 
 const glyph = (c: HTMLElement) => c.querySelector<HTMLImageElement>(".measure-save img")!.getAttribute("src")!;
@@ -32,6 +32,16 @@ describe("the ruler's Save shows block or piece", () => {
 		await fireEvent.click(save(container));
 		expect(onSave).toHaveBeenLastCalledWith(false);
 		expect(container.querySelectorAll("button")).toHaveLength(1);
+	});
+
+	it("drawn to be a block: beside one it still is, over one it can't be saved", async () => {
+		const onSave = vi.fn();
+		const { container, rerender } = render(RulerSave, { ring: [[0.01, 0], [0.02, 0], [0.02, 0.01]], bornAs, blockOnly: true, onSave });
+		await waitFor(() => expect(bornAs).toHaveBeenCalled());
+		await fireEvent.click(save(container));
+		expect(onSave).toHaveBeenLastCalledWith(true);
+		await rerender({ ring: ON_BLOCK });
+		await waitFor(() => expect(save(container).disabled).toBe(true));
 	});
 
 	it("Share is handed the same kind", async () => {

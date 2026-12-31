@@ -136,6 +136,7 @@
 	"ofmap_ui_save": "Enregistrer",
 	"ofmap_ui_make_piece": "en faire un morceau",
 	"ofmap_ui_make_block": "en faire un bloc",
+	"ofmap_ui_overlaps": "chevauche {block}",
 	"ofmap_v10_child_name": "aperçu hors ligne",
 	"ofmap_v10_legend_roads": "Routes",
 	"ofmap_v10_legend_water": "Lacs / rivières",
