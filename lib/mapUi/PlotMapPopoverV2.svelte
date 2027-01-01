@@ -293,7 +293,7 @@ async function deleteHere() {
 				{#each faultGroups as [code, count], i (code)}
 					<HollowPill small>
 						{m.ofmap_ui_fault_no({ no: i + 1 })}
-						{#snippet values()}<span class="pp-fault" data-fault={code}><q704.FaultChip {code} {count} /><span class="nest-meta pp-fault-name">{q704.faultTitle(code)}</span></span>{/snippet}
+						{#snippet values()}<span class="pp-fault" data-fault={code}><q704.FaultChip {code} {count} ariaLabel="{code} ×{count}" /><span class="nest-meta pp-fault-name">{q704.faultTitle(code)}</span></span>{/snippet}
 					</HollowPill>
 				{/each}
 			</div>

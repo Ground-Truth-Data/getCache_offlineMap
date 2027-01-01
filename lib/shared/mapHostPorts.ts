@@ -110,8 +110,7 @@ export interface MapUiPorts {
 	/** The feature editor body; host-owned because it edits the host's store. */
 	FeatureDetail: Component<Record<string, unknown>>;
 	CrowSwitch: Component<Record<string, unknown>>;
-	InboxTruck: Component<{ featureKey: string; link?: string }>;
-	/** Opens an item's inbox drawer over the map, as the truck does. */
+	/** Opens an item's inbox drawer over the map. */
 	openInbox(link: string): void;
 	ConfirmModal: Component<{ open: boolean; title: string; onConfirm: () => void; onCancel: () => void }>;
 	copyToClipboard(text: string): Promise<boolean>;
@@ -239,6 +238,7 @@ export interface MapQ704DeckExports {
 export interface MapQ704FaultChipProps {
 	code: string;
 	count?: number;
+	ariaLabel: string;
 }
 
 export interface MapQ704CelebrateHostProps {

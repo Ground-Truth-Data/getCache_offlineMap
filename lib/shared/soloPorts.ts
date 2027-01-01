@@ -35,7 +35,6 @@ export function soloMapPorts(): MapHostPorts {
 		SharePicker: Empty,
 		FeatureDetail: Empty,
 		CrowSwitch: Empty,
-		InboxTruck: Empty,
 		openInbox: () => {},
 		ConfirmModal: Empty,
 		copyToClipboard: async (text: string) => {
