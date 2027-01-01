@@ -271,6 +271,8 @@ export interface MapQ704Ports {
 	updateActivePlot(rowId: string, fields: MapQ704PlotEdit): Promise<MapQ704WriteOutcome>;
 	setActiveSpeciesChoices(choices: string[]): Promise<void>;
 	getPendingDrop(): MapQ704PendingDrop | null;
+	/** What the card holds for the pending drop, so leaving it can file it. */
+	noteTyped(rowId: string, fields: MapQ704PlotEdit): void;
 	pendingDropPinData(): MapQ704PlotPinData | null;
 	trashPlot(qaPlotKey: string): Promise<void>;
 }

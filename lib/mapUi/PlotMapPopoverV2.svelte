@@ -52,7 +52,6 @@ let {
 // const so {#if q704} narrows in nested blocks.
 const q704 = $derived(ports.q704);
 
-// Never discard a plot on unmount: only the host's "cancel plot" gate discards.
 const mapFeatureKey = $derived((feature?.properties?.mapFeatureKey as string) ?? "");
 const isCreate = $derived(pendingPlotNo != null);
 const plot = $derived.by<MapQ704PlotPinData | null>(() => {
@@ -181,14 +180,15 @@ onMount(async () => {
 	}
 });
 
-// Writes only on commit (swipe-right) via targeted updateActivePlot, never the page's destructive persistInspection.
+// Writes on commit (swipe-right) via targeted updateActivePlot, never the page's destructive persistInspection. A thrown
+// plot not swiped yet is only noted: the host files it when it is left.
 const missingReported = new Set<string>();
 
 $effect(() => {
 	if (!hydrated || !q704) return;
 	// 0 is the not-yet-numbered value; writing it earns a "missing" that rolls the swipe back every pass.
 	const edits = rows
-		.filter((r) => r.plotNo != null && r.plotNo > 0 && r.committed)
+		.filter((r) => r.plotNo != null && r.plotNo > 0 && (r.committed || isCreate))
 		.map((r) => ({
 			r,
 			fields: {
@@ -200,7 +200,8 @@ $effect(() => {
 				species: r.species?.map((s) => ({ ...s })),
 			},
 		}));
-	void commitEdits(q704, edits);
+	if (isCreate) for (const { r, fields } of edits) q704.noteTyped(r.id, fields);
+	void commitEdits(q704, edits.filter(({ r }) => r.committed));
 });
 
 async function commitEdits(
